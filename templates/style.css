@@ -7,12 +7,18 @@
 /*
  * Containers
  */
+:root {
+    --page-bg-rgb: 239, 239, 239;  /* the colour of the page, also where the picture of the header fades out */
+    /* shadow of the timeline cards, the portfolio cards and the skills container (the About card has its own) */
+    --soft-shadow: 0 0 0 1px rgba(20, 16, 10, 0.04), 0 2px 4px rgba(20, 16, 10, 0.05),
+                   0 12px 24px -10px rgba(20, 16, 10, 0.17), 0 26px 44px -24px rgba(20, 16, 10, 0.2);
+}
 body {
     color: #3d4451;
     font-family: "Open Sans", sans-serif;
     font-size: 16px;
     line-height: 1.5;
-    background-color: #efefef;
+    background-color: rgb(var(--page-bg-rgb));
 }
 main {
     z-index: 2;
@@ -636,25 +642,77 @@ header * {
 .nav-under {
     background-color: white !important;
 }
+/* Desktop: one short bar that glides to the active item (or to the one under the pointer), set up by script.js */
+.nav-indicator {
+    display: none;
+}
+@media (min-width: 992px) {
+    .navbar-nav {
+        position: relative;
+    }
+    .nav-link > .nav-under {
+        display: none;
+    }
+    .nav-indicator {
+        display: block;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 24px;
+        height: 3px;
+        margin-left: -12px;
+        border-radius: 3px;
+        background: #fff;
+        pointer-events: none;
+        opacity: 0;
+        transform: translate(var(--nav-x, 0px), var(--nav-y, 0px));
+    }
+    .nav-indicator.ready {
+        opacity: 1;
+        transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.25s ease, margin-left 0.25s ease, background-color 0.15s linear;
+    }
+    .nav-indicator.preview {
+        width: 16px;
+        margin-left: -8px;
+    }
+    .navbar-top .nav-indicator {
+        background: #ff9801;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .nav-indicator.ready {
+        transition: none;
+    }
+}
 
 /*
  * Header
  */
 header {
-    height: 400px;
-    margin-bottom: -300px;
+    /* the picture is 40px taller than it needs to reach the card, which gives the fade at its bottom room;
+       the margin keeps the content where it was */
+    height: 440px;
+    margin-bottom: -340px;
     display: block;
 }
 .header-bg {
     height: 100%;
     width: 100%;
-    background: url('img/bg.jpg');
-    background-size: cover;
-    background-position: top;
-    filter: brightness(50%);
+    background-color: rgb(var(--page-bg-rgb));
+    /* From top to bottom: the fade into the page colour (an ease-in-out curve: zero slope at both ends, so that
+       neither where it starts nor where it ends shows as an edge), a half-black layer that dims the picture,
+       and the picture. They are plain background layers on purpose: a filter or a mask here makes some
+       browsers draw the picture in tiles that do not match (visible as squares in Chrome on Linux) */
+    background-image: linear-gradient(to bottom, rgba(var(--page-bg-rgb), 0.0000) 0.0%, rgba(var(--page-bg-rgb), 0.0051) 8.3%, rgba(var(--page-bg-rgb), 0.0355) 16.7%, rgba(var(--page-bg-rgb), 0.1035) 25.0%, rgba(var(--page-bg-rgb), 0.2099) 33.3%, rgba(var(--page-bg-rgb), 0.3466) 41.7%, rgba(var(--page-bg-rgb), 0.5000) 50.0%, rgba(var(--page-bg-rgb), 0.6534) 58.3%, rgba(var(--page-bg-rgb), 0.7901) 66.7%, rgba(var(--page-bg-rgb), 0.8965) 75.0%, rgba(var(--page-bg-rgb), 0.9645) 83.3%, rgba(var(--page-bg-rgb), 0.9949) 91.7%, rgba(var(--page-bg-rgb), 1.0000) 100.0%),
+                      linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
+                      url('img/bg.jpg');
+    background-size: 100% 220px, 100% 100%, cover;
+    background-position: bottom, top, top;
+    background-repeat: no-repeat;
 }
 .navbar {
-    transition: all 0.15s linear 0s;
+    /* Only the colours fade. The items are moved by script.js (navbar_morph), so the layout changes at once */
+    transition: background-color 0.3s ease-out, box-shadow 0.3s ease-out;
 }
 .navbar-brand {
     display: block;
@@ -705,25 +763,62 @@ header {
     width: 100%;
     display: block;
 }
+/* The photo cannot be dragged or selected */
+#about .about-photo img {
+    -webkit-user-drag: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
 /* The photo shows me leaning on a table: rest it on the bottom edge of the box,
    with the forearms slightly hanging over it. It is taken out of the flow so the
-   text column alone sets the height of the box. */
+   text column alone sets the height of the box.
+   .about-photo-box is the area the photo may use; .about-photo-fit is the photo's
+   own box (same aspect ratio as the image, "contain" fitted into that area, anchored
+   bottom-left). */
 @media screen and (min-width: 768px) {
     #about .about-photo {
         position: relative;
         z-index: 1;
     }
-    #about .about-photo img {
+    #about .about-photo-box {
         position: absolute;
-        left: -1.75rem;
+        left: -1.5rem;
         /* cancel the row's bottom padding (p-5) and add the overhang */
         bottom: calc(-3rem - 20px);
-        width: calc(100% + 4.5rem);
+        width: calc(100% + 4.25rem);
         /* leave the same gap above the head as around the text */
         height: calc(100% + 102px);
+        container-type: size;
+    }
+    #about .about-photo-fit {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100%; /* fallback for browsers without container query units */
+        width: min(100cqw, calc(100cqh * 1200 / 1195));
+        aspect-ratio: 1200 / 1195;
+    }
+    #about .about-photo-fit > img {
+        position: absolute;
+        inset: 0;
+        height: 100%;
         max-width: none;
-        object-fit: contain;
-        object-position: left bottom;
+        transform: var(--photo-t, none);
+    }
+    /* Contact shadow: a blurred silhouette of the photo that only falls on the inside
+       of the box, fading upwards from its bottom edge (20px above the photo's bottom). */
+    #about .about-photo-fit::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: url('img/jbruned_leaning.webp') center / 100% 100% no-repeat;
+        filter: brightness(0) blur(7px);
+        opacity: 0.38;
+        clip-path: inset(-30px -30px 20px -30px);
+        -webkit-mask-image: linear-gradient(to top, #000 20px, transparent 120px);
+        mask-image: linear-gradient(to top, #000 20px, transparent 120px);
+        /* follows the photo sideways only: its clipped bottom edge has to stay on the card's edge */
+        transform: translate3d(var(--photo-x, 0px), 0, 0);
     }
 }
 #about ul {
@@ -753,6 +848,150 @@ header {
 }
 #about ul>li a {
     color: inherit;
+}
+/* Placeholder of the email (script.js, init_email_placeholder): the "******" stays in the page as invisible
+   text, so the link's underline runs under it, and a pill floats over it, sized and placed by the script.
+   While the pointer is over the link a light sweeps across the pill, like a loading placeholder; the script
+   adds .sweeping then. When the pointer leaves, .leaving fades the light out and .sweeping is removed. */
+#about ul>li>span.cont {
+    position: relative;
+}
+#about .mailto_link.pixelated > [data-string="email_addr"] {
+    color: transparent;
+    letter-spacing: -1px; /* the width of the placeholder: a bit narrower than the asterisks */
+}
+#about .email-pill {
+    position: absolute;
+    left: 0;
+    top: 7px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(43, 48, 58, 0.17);
+    overflow: hidden;
+    pointer-events: none;
+    transition: background-color 0.2s ease;
+}
+#about .email-pill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    opacity: 1;
+    transition: opacity 0.18s ease;
+}
+#about .email-pill.leaving::after {
+    opacity: 0;
+}
+#about .email-pill.sweeping::after {
+    animation: email-pill-sweep 1.1s ease-in-out infinite;
+}
+#about .mailto_link:hover ~ .email-pill,
+#about .mailto_link:focus-visible ~ .email-pill {
+    background-color: rgba(43, 48, 58, 0.23);
+}
+@keyframes email-pill-sweep {
+    to { transform: translateX(100%); }
+}
+/*
+ * About card (screen only: the PDF has its own layout in print.css)
+ */
+@media screen {
+    #about .section-box {
+        border-radius: 22px;
+        box-shadow: 0 0 0 1px rgba(20, 16, 10, 0.04), 0 2px 4px rgba(20, 16, 10, 0.04),
+                    0 14px 26px -8px rgba(20, 16, 10, 0.12), 0 36px 70px -26px rgba(20, 16, 10, 0.3);
+        /* Pulled towards the pointer by script.js while it is over the card */
+        transform: var(--card-t, none);
+    }
+    #about .section-box > .row {
+        position: relative;
+        z-index: 1;
+    }
+    /* A bit more room between the photo and the text. Less on tablets, where the text column is narrow */
+    @media (min-width: 768px) {
+        #about .section-box > .row > div:not(.about-photo) {
+            padding-left: 1.25rem;
+        }
+    }
+    @media (min-width: 992px) {
+        #about .section-box > .row > div:not(.about-photo) {
+            padding-left: 1.75rem;
+        }
+    }
+    /* Orange spotlight that follows the pointer (--mx, --my, --spot are set in script.js) */
+    #about .section-box::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        background: radial-gradient(480px circle at var(--mx, 50%) var(--my, 50%),
+                    rgba(255, 152, 1, 0.14), rgba(255, 152, 1, 0.055) 45%, transparent 72%);
+        opacity: var(--spot, 0);
+        transition: opacity 0.35s ease;
+    }
+    #about h1 {
+        font-size: 40px;
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: -0.025em;
+        color: #1f242d;
+        margin: 0;
+    }
+    #about h2.profile-position {
+        font-size: var(--role-size, 16px);  /* set by script.js: as wide as the name */
+        line-height: var(--role-lh, 1.2);   /* set by script.js: the same in every language, so the card keeps its height */
+        color: #5d6472;
+        margin-top: 8px;
+        padding-bottom: 24px;
+        margin-bottom: 20px;
+        border-bottom-color: rgba(20, 16, 10, 0.09);
+    }
+    #about ul>li {
+        margin-bottom: 15px;
+    }
+    #about ul>li>strong {
+        width: 110px;
+        color: #6b7280;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        line-height: 22px;
+    }
+    #about ul>li>span {
+        margin-left: 110px;
+        line-height: 22px;
+    }
+    #about ul small {
+        font-size: 12px;
+        color: #6b7280;
+    }
+    #about ul>li a.mailto_link {
+        text-decoration: underline;
+        text-decoration-color: rgba(255, 152, 1, 0.9);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 4px;
+    }
+    /* Down arrow: filled button with a soft shadow that only falls below it */
+    #about .section-btn {
+        z-index: 2;
+        border-color: transparent;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 8px 14px -8px rgba(190, 95, 0, 0.7);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    #about .section-btn:hover,
+    #about .section-btn:focus-visible {
+        transform: translateY(-1px);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 12px 18px -8px rgba(190, 95, 0, 0.8);
+    }
+    #about .section-btn i {
+        transition: transform 0.2s ease;
+    }
+    #about .section-btn:hover i,
+    #about .section-btn:focus-visible i {
+        transform: translateY(2px);
+    }
 }
 @media (max-width: 480px) {
     #about .section-box {
@@ -993,6 +1232,133 @@ header {
 }
 
 /*
+ * Timeline cards: same radius, shadow and text colours as the About card (screen only, the PDF has its own layout)
+ */
+@media screen {
+    .timeline-box {
+        color: #5d6472;
+    }
+    .timeline-box-inner {
+        border-radius: 22px;
+        /* Lighter than the About card's: there are several of them on screen at once */
+        box-shadow: var(--soft-shadow);
+        isolation: isolate;   /* so that the spotlight can sit between the card and its content */
+        /* Pulled towards the pointer by script.js while it is over the card. This is the individual
+           "translate" property because "transform" is already used by the entrance animation */
+        translate: var(--card-t, none);
+    }
+    /* Orange spotlight that follows the pointer, weaker than the About card's (--mx, --my, --spot: script.js) */
+    .timeline-box-inner::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        pointer-events: none;
+        background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%),
+                    rgba(255, 152, 1, 0.085), rgba(255, 152, 1, 0.03) 45%, transparent 72%);
+        opacity: var(--spot, 0);
+        transition: opacity 0.35s ease;
+    }
+    /* The date tab moves a bit more than the card, sideways only (--date-t is set in script.js) */
+    .timeline-box .date span {
+        translate: var(--date-t, none);
+    }
+    /* The triangle that joins the card to the timeline is a separate element outside the card: this lays the
+       same spotlight over it (--ax, --ay are the pointer relative to the triangle, set in script.js) */
+    .timeline-box-inner .arrow::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        width: 10px;
+        height: 40px;
+        pointer-events: none;
+        background: radial-gradient(360px circle at var(--ax, 50%) var(--ay, 50%),
+                    rgba(255, 152, 1, 0.085), rgba(255, 152, 1, 0.03) 45%, transparent 72%);
+        opacity: var(--spot, 0);
+        transition: opacity 0.35s ease;
+    }
+    .timeline-box-left .arrow::after {
+        left: 0;
+        clip-path: polygon(0 0, 100% 50%, 0 100%);
+    }
+    .timeline-box-right .arrow::after {
+        left: 2px;
+        clip-path: polygon(100% 0, 0 50%, 100% 100%);
+    }
+    .timeline-box h3 {
+        color: #1f242d;
+    }
+    .timeline-box h4 {
+        color: #6b7280;
+    }
+}
+
+/*
+ * Portfolio cards: same radius as the About card, a light shadow and the pull towards the pointer (screen only).
+ * Isotope moves the .grid-item (with transform) when it filters or reorders, so everything here goes on the
+ * .grid-box inside it, and the pull uses the individual "translate" property: they never touch each other.
+ */
+@media screen {
+    #portfolio .grid-box {
+        border-radius: 22px;
+        box-shadow: var(--soft-shadow);
+        isolation: isolate;   /* so that the zooming picture is clipped by the rounded corners in every browser */
+        translate: var(--card-t, none);
+    }
+}
+
+/*
+ * Skills container: same radius and light shadow as the timeline cards, and their orange spotlight on hover
+ * (--mx, --my, --spot are set in script.js). It does not follow the pointer: the container is too big for that.
+ */
+@media screen {
+    #skills .section-box {
+        border-radius: 22px;
+        box-shadow: var(--soft-shadow);
+        isolation: isolate;   /* so that the spotlight can sit between the container and its content */
+    }
+    #skills .section-box::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        pointer-events: none;
+        background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%),
+                    rgba(255, 152, 1, 0.085), rgba(255, 152, 1, 0.03) 45%, transparent 72%);
+        opacity: var(--spot, 0);
+        transition: opacity 0.35s ease;
+    }
+}
+
+/*
+ * Blog top card: the same look as the About card (radius, shadow, orange spotlight that follows the pointer, pull
+ * towards it; --mx, --my, --spot and --card-t are set in script.js). Screen only.
+ */
+@media screen {
+    #blog > .section-box {
+        border-radius: 22px;
+        box-shadow: 0 0 0 1px rgba(20, 16, 10, 0.04), 0 2px 4px rgba(20, 16, 10, 0.04),
+                    0 14px 26px -8px rgba(20, 16, 10, 0.12), 0 36px 70px -26px rgba(20, 16, 10, 0.3);
+        isolation: isolate;   /* so that the spotlight can sit between the card and its content */
+        transform: var(--card-t, none);
+    }
+    #blog > .section-box::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        pointer-events: none;
+        background: radial-gradient(480px circle at var(--mx, 50%) var(--my, 50%),
+                    rgba(255, 152, 1, 0.14), rgba(255, 152, 1, 0.055) 45%, transparent 72%);
+        opacity: var(--spot, 0);
+        transition: opacity 0.35s ease;
+    }
+}
+
+/*
  * Skills Section
  */
 #skills .section-box {
@@ -1066,6 +1432,12 @@ header {
     }
     #skills .section-box .row:last-child .col-sm-6:last-child .knowledge-bar {
         margin-bottom: 0;
+    }
+}
+/* Space between the skill bars on screen (the PDF keeps the 40px above); the last row keeps its 0 from the rules above */
+@media screen {
+    #skills .knowledge-bar {
+        margin-bottom: 30px;
     }
 }
 

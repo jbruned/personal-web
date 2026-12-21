@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
     <link rel="stylesheet" href="/assets/style.css?{{ hashes.style if hashes and hashes.style }}">
 </head>
-<body data-bs-spy="scroll" data-bs-target="#navbar" data-bs-offset="222">
+<body>
     <header id="top">
         <div class="navbar navbar-expand-lg mibg navbar-dark navbar-top fixed-top" id="header">
             <div class="container px-4 animate-down">
@@ -77,7 +77,11 @@
                 <div class="section-box">
                     <div class="row p-5">
                         <div class="col-sm-8 offset-sm-2 col-md-5 offset-md-0 col-lg-4 about-photo col-print-4">
-                            <img src="/assets/img/jbruned_leaning.webp" alt="Jorge Bruned" class="mb-3 mb-sm-0">
+                            <div class="about-photo-box">
+                                <div class="about-photo-fit">
+                                    <img src="/assets/img/jbruned_leaning.webp" alt="Jorge Bruned" class="mb-3 mb-sm-0" draggable="false">
+                                </div>
+                            </div>
                         </div>
                         <div class="col-md-7 col-lg-8 col-print-8">
                             <h1 class="profile-title">Jorge Bruned Alamán</h1>
