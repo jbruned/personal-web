@@ -278,7 +278,8 @@ body:has(#about) #about .section-box {
     background: none;
     border-radius: 0;
     box-shadow: none;
-    padding: 0 0 3mm !important;
+    --about-pad: 2.2mm;
+    padding: 0 0 var(--about-pad) !important;
     border-bottom: .35mm solid #111;
 }
 body:has(#about) #about .section-box > .row.p-5,
@@ -297,18 +298,29 @@ body:has(#about) #about .row > div {
 }
 body:has(#about) #about .row > div:first-child {
     flex: none;
-    width: 24mm !important;
+    /* square box, like the original photo */
+    width: 24.8mm !important;
+    height: 24.8mm;
+    overflow: hidden;
+    /* the ink of the text (name to last underline) ends about .4mm above the bottom of its
+       box: align the bottom of the photo with it; the photo is shorter than the text
+       column, so the height of the header does not change */
+    align-self: flex-end;
+    margin-bottom: .4mm !important;
 }
 body:has(#about) #about .row > div:last-child {
     flex: 1;
     padding-left: 6mm;
 }
+/* The photo is scaled so that the square shows head and shoulders down to just above
+   the hands (the top 55% of the photo, centered on the face) */
 body:has(#about) #about img {
-    width: 24mm;
-    height: 24mm;
-    object-fit: cover;
+    display: block;
+    width: 45.1mm;
+    max-width: none;
+    height: auto;
+    margin: -.05mm 0 0 -10mm !important;
     padding: 0 !important;
-    margin: 0 !important;
 }
 body:has(#about) #about h1 {
     font-size: 19pt;
@@ -321,7 +333,7 @@ body:has(#about) #about .section-box .profile-position {
     font-size: 10pt;
     font-weight: 400;
     color: #333;
-    margin: .6mm 0 2.4mm !important;
+    margin: .6mm 0 1.8mm !important;
     padding: 0 !important;
     border: 0;
 }
@@ -378,8 +390,8 @@ body:has(#about) #welcome .txt-center {
 }
 body:has(#about) #about > .only-print {
     display: block !important;
-    margin: 2mm 0 0 !important;
-    padding: 1.3mm 4mm;
+    margin: 1.6mm 0 0 !important;
+    padding: 1mm 4mm;
     border: .35mm dashed #777;
     border-radius: 3.2mm;
     text-align: center;

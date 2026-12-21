@@ -705,6 +705,27 @@ header {
     width: 100%;
     display: block;
 }
+/* The photo shows me leaning on a table: rest it on the bottom edge of the box,
+   with the forearms slightly hanging over it. It is taken out of the flow so the
+   text column alone sets the height of the box. */
+@media screen and (min-width: 768px) {
+    #about .about-photo {
+        position: relative;
+        z-index: 1;
+    }
+    #about .about-photo img {
+        position: absolute;
+        left: -1.75rem;
+        /* cancel the row's bottom padding (p-5) and add the overhang */
+        bottom: calc(-3rem - 20px);
+        width: calc(100% + 4.5rem);
+        /* leave the same gap above the head as around the text */
+        height: calc(100% + 102px);
+        max-width: none;
+        object-fit: contain;
+        object-position: left bottom;
+    }
+}
 #about ul {
     margin: 0;
     padding: 0;
