@@ -418,21 +418,54 @@ function pull_towards_pointer(card, max, draw) {
     return { pull, release };
 }
 
-/** ABOUT CARD: the photo moves a bit more than the card, for a parallax effect */
+/**
+ * ABOUT CARD: the photo moves a bit more than the card, for a parallax effect. The eyes follow the pointer too, but
+ * only once they are switched on: double-click the photo (and again to switch them off).
+ */
 (function init_about_card() {
-    const card = document.querySelector('#about .section-box'),
-          fit = card && card.querySelector('.about-photo-fit');
+    const about = document.getElementById('about'),
+          card = about && about.querySelector('.section-box'),
+          fit = card && card.querySelector('.about-photo-fit'),
+          eyes = card && card.querySelector('.about-eyes');
     if (!card || !hover_pointer)
         return;
     spotlight(card);
-    if (!fit || !motion_ok)
+    if (!fit || !eyes || !motion_ok)
         return;
+    about.classList.add('eyes-on');
     const CARD_PULL = [7, 5],      // max pull of the card towards the pointer (x, y), in px
-          PHOTO_PARALLAX = [6, 4]; // the photo: extra movement on top of the card's
-    pull_towards_pointer(card, CARD_PULL, p => {
+          PHOTO_PARALLAX = [6, 4], // the photo: extra movement on top of the card's
+          POWER = 5.5,             // eyes: max iris travel, in pixels of the original photo
+          IRIS_BOX = [84, 42];     // size of the eye layers in the original photo
+    const { pull } = pull_towards_pointer(card, CARD_PULL, p => {
         card.style.setProperty('--card-t', offset(p, CARD_PULL));
         fit.style.setProperty('--photo-t', offset(p, PHOTO_PARALLAX));
         fit.style.setProperty('--photo-x', (p[0] * PHOTO_PARALLAX[0]).toFixed(2) + 'px');
+    });
+    // Both irises always get the same offset, so the gaze never crosses.
+    // Looking up is kept tiny and looking down generous: it reads as natural.
+    const gaze = chaser(g => {
+        const gx = g[0] * POWER, gy = g[1] * POWER * (g[1] > 0 ? 0.8 : 0.2);
+        eyes.style.setProperty('--ix', (gx / IRIS_BOX[0] * 100).toFixed(2) + '%');
+        eyes.style.setProperty('--iy', (gy / IRIS_BOX[1] * 100).toFixed(2) + '%');
+    }, 0.16);
+    // Where the eyes look for a pointer at (x, y), measuring the photo where it would be without the movement we add
+    const aim = (x, y) => {
+        const f = fit.getBoundingClientRect(), p = pull.value,
+              offX = p[0] * (CARD_PULL[0] + PHOTO_PARALLAX[0]), offY = p[1] * (CARD_PULL[1] + PHOTO_PARALLAX[1]),
+              k = f.width / 480;  // the ranges below were tuned with the photo 480px wide
+        return [
+            shape(x - (f.left - offX + f.width * 0.503), 380 * k),
+            shape(y - (f.top - offY + f.height * 0.30), 220 * k)
+        ];
+    };
+    let tracking = false;
+    card.addEventListener('pointermove', e => { if (tracking) gaze.to(aim(e.clientX, e.clientY)); });
+    card.addEventListener('pointerleave', () => gaze.to([0, 0]));
+    // Off sends the eyes back to looking at the camera, smoothly
+    (fit.querySelector('img') || fit).addEventListener('dblclick', e => {
+        tracking = !tracking;
+        gaze.to(tracking ? aim(e.clientX, e.clientY) : [0, 0]);
     });
 })();
 

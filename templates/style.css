@@ -767,7 +767,7 @@ header {
     width: 100%;
     display: block;
 }
-/* The photo cannot be dragged or selected */
+/* The photo and the eye layers cannot be dragged or selected */
 #about .about-photo img {
     -webkit-user-drag: none;
     -webkit-user-select: none;
@@ -778,7 +778,7 @@ header {
    text column alone sets the height of the box.
    .about-photo-box is the area the photo may use; .about-photo-fit is the photo's
    own box (same aspect ratio as the image, "contain" fitted into that area, anchored
-   bottom-left). */
+   bottom-left), so the eye layers can be placed on it with plain percentages. */
 @media screen and (min-width: 768px) {
     #about .about-photo {
         position: relative;
@@ -1030,6 +1030,52 @@ header {
     #about .section-btn:hover i,
     #about .section-btn:focus-visible i {
         transform: translateY(2px);
+    }
+}
+/* Eye layers: a copy of each eye with the iris painted out (masked to the eye opening),
+   plus the iris on its own, which script.js slides around under the eyelids. They sit
+   exactly on top of the photo, so at rest nothing differs from the plain photo. */
+.about-eyes {
+    display: none;
+}
+@media screen and (min-width: 768px) {
+    #about.eyes-on .about-eyes {
+        display: block;
+        position: absolute;
+        inset: 0;
+        translate: var(--photo-t, none);
+        pointer-events: none;
+    }
+    #about .about-eye {
+        position: absolute;
+        width: 7%;
+        height: 3.515%;
+        overflow: hidden;
+        -webkit-mask-size: 100% 100%;
+        mask-size: 100% 100%;
+        pointer-events: none;
+    }
+    #about .about-eye > img {
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 100%;
+        max-width: none;
+    }
+    #about .about-eye > img.iris {
+        transform: translate(var(--ix, 0%), var(--iy, 0%));
+    }
+    #about .about-eye-l {
+        left: 41.917%;
+        top: 21.088%;
+        -webkit-mask-image: url('img/eyes/eye-l-plate.png');
+        mask-image: url('img/eyes/eye-l-plate.png');
+    }
+    #about .about-eye-r {
+        left: 52.167%;
+        top: 21.59%;
+        -webkit-mask-image: url('img/eyes/eye-r-plate.png');
+        mask-image: url('img/eyes/eye-r-plate.png');
     }
 }
 @media (max-width: 480px) {
