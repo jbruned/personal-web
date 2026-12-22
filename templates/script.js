@@ -347,215 +347,154 @@ $(window).on("load", function() {
     });
 });
 
-/** ABOUT CARD: orange spotlight and pull towards the pointer (the photo moves a bit more), only while it is over the card */
-(function init_about_card() {
-    const about = document.getElementById('about');
-    const card = about && about.querySelector('.section-box');
-    const fit = card && card.querySelector('.about-photo-fit');
-    if (!card || !window.matchMedia('(hover: hover) and (pointer: fine)').matches)
-        return;
-    // Spotlight (the CSS fades it in and out)
+/**
+ * CARDS: what the about card, the timeline cards, the portfolio cards, the skills container and the blog's top card
+ * have in common. They all get an orange spotlight under the pointer and, all but the skills container (too big for
+ * it), are pulled a little towards the pointer. The CSS does the drawing (see "Cards" in style.css): these functions
+ * only set the variables it reads.
+ */
+const hover_pointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches,
+      motion_ok = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Distance to the middle of a card -> [-1, 1], a bit flatter near the middle */
+const shape = (v, range) => {
+    const c = Math.max(-1, Math.min(1, v / range));
+    return Math.sign(c) * Math.pow(Math.abs(c), 0.85);
+};
+
+/** A pull (each of x and y in [-1, 1]) as the value of the CSS "translate" property, for max = [x, y] in px */
+const offset = (p, max) => p[0] === 0 && p[1] === 0 ? 'none'
+    : `${(p[0] * max[0]).toFixed(2)}px ${(p[1] * max[1]).toFixed(2)}px`;
+
+/** Tells the CSS where the pointer is in the card (--mx, --my) and whether it is over it (--spot) */
+function spotlight(card, also) {
     card.addEventListener('pointermove', e => {
         const r = card.getBoundingClientRect();
         card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-        card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+        // painted inside the border, which the timeline cards have at the top
+        card.style.setProperty('--my', (e.clientY - r.top - parseFloat(getComputedStyle(card).borderTopWidth)) + 'px');
         card.style.setProperty('--spot', '1');
+        if (also)
+            also(e);
     });
     card.addEventListener('pointerleave', () => card.style.setProperty('--spot', '0'));
-    // Everything below moves things, so it is skipped with reduced motion
-    if (!fit || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-        return;
-    const CARD_PULL = [7, 5],     // card: max pull towards the pointer (x, y), in px
-          PHOTO_PARALLAX = [6, 4],// photo: extra movement on top of the card's (x, y), in px
-          EASE_PULL = 0.11;       // fraction of the remaining distance covered each frame
-    let pullT = [0, 0], pull = [0, 0],   // card and photo: target and current, each in [-1, 1]
-        frame = 0;
-    const shape = (v, range) => {        // distance -> [-1, 1], a bit flatter near the middle
-        const c = Math.max(-1, Math.min(1, v / range));
-        return Math.sign(c) * Math.pow(Math.abs(c), 0.85);
-    };
-    const px = v => v.toFixed(2) + 'px';
-    const draw = () => {
-        // Card and photo
-        const rest = pull[0] === 0 && pull[1] === 0;
-        const cx = pull[0] * CARD_PULL[0], cy = pull[1] * CARD_PULL[1],
-              fx = pull[0] * PHOTO_PARALLAX[0], fy = pull[1] * PHOTO_PARALLAX[1];
-        card.style.setProperty('--card-t', rest ? 'none' : `translate3d(${px(cx)}, ${px(cy)}, 0)`);
-        fit.style.setProperty('--photo-t', rest ? 'none' : `translate3d(${px(fx)}, ${px(fy)}, 0)`);
-        fit.style.setProperty('--photo-x', px(fx));
-    };
-    const chase = (cur, tgt, ease) => cur.map((v, i) => v + (tgt[i] - v) * ease);
-    const near = (a, b) => a.every((v, i) => Math.abs(b[i] - v) < 0.003);
+}
+
+/** Moves a pair of numbers towards a target, a fraction of the remaining distance per frame, calling draw(value) on each */
+function chaser(draw, ease = 0.11) {
+    let target = [0, 0], value = [0, 0], frame = 0;
     const step = () => {
-        pull = chase(pull, pullT, EASE_PULL);
-        const settled = near(pull, pullT);
-        if (settled) pull = pullT.slice();
-        draw();
+        value = value.map((v, i) => v + (target[i] - v) * ease);
+        const settled = value.every((v, i) => Math.abs(target[i] - v) < 0.003);
+        if (settled)
+            value = target.slice();
+        draw(value);
         frame = settled ? 0 : requestAnimationFrame(step);
     };
-    const go = () => { if (!frame) frame = requestAnimationFrame(step); };
+    return {
+        get value() { return value; },
+        to(t) {
+            target = t;
+            if (!frame)
+                frame = requestAnimationFrame(step);
+        }
+    };
+}
+
+/**
+ * Pulls a card towards the pointer while it is over it, and lets it go when it leaves. max = [x, y] is the furthest
+ * it moves, in px; draw(p) gets the pull, each of x and y in [-1, 1]. Returns the chaser (its value is the pull now)
+ * and release(), to let the card go without waiting for the pointer to leave.
+ */
+function pull_towards_pointer(card, max, draw) {
+    const pull = chaser(draw), release = () => pull.to([0, 0]);
     card.addEventListener('pointermove', e => {
-        const c = card.getBoundingClientRect();
-        const cardX = c.left + c.width / 2 - pull[0] * CARD_PULL[0], cardY = c.top + c.height / 2 - pull[1] * CARD_PULL[1];
-        pullT = [shape(e.clientX - cardX, c.width / 2), shape(e.clientY - cardY, c.height / 2)];
-        go();
+        // Measure the card where it would be without the pull, or it would chase the pointer it reacts to
+        const r = card.getBoundingClientRect(), p = pull.value,
+              cx = r.left + r.width / 2 - p[0] * max[0], cy = r.top + r.height / 2 - p[1] * max[1];
+        pull.to([shape(e.clientX - cx, r.width / 2), shape(e.clientY - cy, r.height / 2)]);
     });
-    card.addEventListener('pointerleave', () => { pullT = [0, 0]; go(); });
+    card.addEventListener('pointerleave', release);
+    return { pull, release };
+}
+
+/** ABOUT CARD: the photo moves a bit more than the card, for a parallax effect */
+(function init_about_card() {
+    const card = document.querySelector('#about .section-box'),
+          fit = card && card.querySelector('.about-photo-fit');
+    if (!card || !hover_pointer)
+        return;
+    spotlight(card);
+    if (!fit || !motion_ok)
+        return;
+    const CARD_PULL = [7, 5],      // max pull of the card towards the pointer (x, y), in px
+          PHOTO_PARALLAX = [6, 4]; // the photo: extra movement on top of the card's
+    pull_towards_pointer(card, CARD_PULL, p => {
+        card.style.setProperty('--card-t', offset(p, CARD_PULL));
+        fit.style.setProperty('--photo-t', offset(p, PHOTO_PARALLAX));
+        fit.style.setProperty('--photo-x', (p[0] * PHOTO_PARALLAX[0]).toFixed(2) + 'px');
+    });
 })();
 
-
-/** TIMELINE CARDS (education, experience): the same orange spotlight and pull towards the pointer as the about card, but weaker */
+/** TIMELINE CARDS (education, experience): weaker than the about card's */
 (function init_timeline_cards() {
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches)
+    if (!hover_pointer)
         return;
-    const moves = !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-          PULL = [4, 3],      // max pull towards the pointer (x, y), in px
-          DATE_PARALLAX = 0,  // the date tab: extra movement on top of the card's, sideways only, in px (0 = off)
-          EASE = 0.11;        // fraction of the remaining distance covered each frame
-    const shape = (v, range) => {
-        const c = Math.max(-1, Math.min(1, v / range));
-        return Math.sign(c) * Math.pow(Math.abs(c), 0.85);
-    };
+    const PULL = [4, 3],      // max pull towards the pointer (x, y), in px
+          DATE_PARALLAX = 0;  // the date tab: extra movement on top of the card's, sideways only, in px (0 = off)
     document.querySelectorAll('.timeline-box-inner').forEach(card => {
         // The triangle that joins the card to the timeline sits outside the card, so it gets the pointer
-        // relative to itself, and its own spotlight (see style.css)
+        // relative to itself (--ax, --ay), for its own spotlight
         const arrow = card.querySelector('.arrow'), onLeft = !!card.closest('.timeline-box-left');
-        card.addEventListener('pointermove', e => {
-            const r = card.getBoundingClientRect();
-            // The spotlight is painted inside the border, which is 5px at the top
-            card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-            card.style.setProperty('--my', (e.clientY - r.top - parseFloat(getComputedStyle(card).borderTopWidth)) + 'px');
-            if (arrow) {
-                const a = arrow.getBoundingClientRect();
-                card.style.setProperty('--ax', (e.clientX - a.left - (onLeft ? 0 : 2)) + 'px');
-                card.style.setProperty('--ay', (e.clientY - a.top) + 'px');
-            }
-            card.style.setProperty('--spot', '1');
+        spotlight(card, e => {
+            if (!arrow)
+                return;
+            const a = arrow.getBoundingClientRect();
+            card.style.setProperty('--ax', (e.clientX - a.left - (onLeft ? 0 : 2)) + 'px');
+            card.style.setProperty('--ay', (e.clientY - a.top) + 'px');
         });
-        card.addEventListener('pointerleave', () => card.style.setProperty('--spot', '0'));
-        if (!moves)
-            return;
-        let target = [0, 0], pull = [0, 0], frame = 0;
-        const step = () => {
-            pull = pull.map((v, i) => v + (target[i] - v) * EASE);
-            const settled = pull.every((v, i) => Math.abs(target[i] - v) < 0.003);
-            if (settled)
-                pull = target.slice();
-            const rest = pull[0] === 0 && pull[1] === 0;
-            card.style.setProperty('--card-t', rest ? 'none' : `${(pull[0] * PULL[0]).toFixed(2)}px ${(pull[1] * PULL[1]).toFixed(2)}px`);
-            card.style.setProperty('--date-t', rest ? 'none' : `${(pull[0] * DATE_PARALLAX).toFixed(2)}px 0px`);
-            frame = settled ? 0 : requestAnimationFrame(step);
-        };
-        const go = () => { if (!frame) frame = requestAnimationFrame(step); };
-        card.addEventListener('pointermove', e => {
-            // Measure the card where it would be without the pull, or it would chase the pointer it reacts to
-            const c = card.getBoundingClientRect(),
-                  cx = c.left + c.width / 2 - pull[0] * PULL[0], cy = c.top + c.height / 2 - pull[1] * PULL[1];
-            target = [shape(e.clientX - cx, c.width / 2), shape(e.clientY - cy, c.height / 2)];
-            go();
-        });
-        card.addEventListener('pointerleave', () => { target = [0, 0]; go(); });
+        if (motion_ok)
+            pull_towards_pointer(card, PULL, p => {
+                card.style.setProperty('--card-t', offset(p, PULL));
+                card.style.setProperty('--date-t', offset(p, [DATE_PARALLAX, 0]));
+            });
     });
 })();
 
 /**
- * PORTFOLIO CARDS: pull towards the pointer, like the timeline cards.
- * Isotope positions the .grid-item with transform when it filters and reorders, so the pull is applied to the
- * .grid-box inside it with the individual "translate" property (see style.css). When a filter is clicked
- * every card is released at once: the layout moves under a pointer that has not moved, and no card must keep
- * a pull that no longer belongs to it.
+ * PORTFOLIO CARDS: pulled like the timeline cards.
+ * Isotope positions the .grid-item with transform when it filters and reorders, so the pull goes on the .grid-box
+ * inside it, with the individual "translate" property. When a filter is clicked every card is released at once:
+ * the layout moves under a pointer that has not moved, and no card must keep a pull that is no longer its.
  */
 (function init_portfolio_cards() {
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches
-        || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    if (!hover_pointer || !motion_ok)
         return;
     const PULL = [4, 3],   // max pull towards the pointer (x, y), in px
-          EASE = 0.11;     // fraction of the remaining distance covered each frame
-    const shape = (v, range) => {
-        const c = Math.max(-1, Math.min(1, v / range));
-        return Math.sign(c) * Math.pow(Math.abs(c), 0.85);
-    };
-    const releases = [];
+          releases = [];
     document.querySelectorAll('#portfolio .grid-box').forEach(card => {
-        let target = [0, 0], pull = [0, 0], frame = 0;
-        const step = () => {
-            pull = pull.map((v, i) => v + (target[i] - v) * EASE);
-            const settled = pull.every((v, i) => Math.abs(target[i] - v) < 0.003);
-            if (settled)
-                pull = target.slice();
-            const rest = pull[0] === 0 && pull[1] === 0;
-            card.style.setProperty('--card-t', rest ? 'none' : `${(pull[0] * PULL[0]).toFixed(2)}px ${(pull[1] * PULL[1]).toFixed(2)}px`);
-            frame = settled ? 0 : requestAnimationFrame(step);
-        };
-        const go = () => { if (!frame) frame = requestAnimationFrame(step); };
-        card.addEventListener('pointermove', e => {
-            // Measure the card where it would be without the pull, or it would chase the pointer it reacts to
-            const c = card.getBoundingClientRect(),
-                  cx = c.left + c.width / 2 - pull[0] * PULL[0], cy = c.top + c.height / 2 - pull[1] * PULL[1];
-            target = [shape(e.clientX - cx, c.width / 2), shape(e.clientY - cy, c.height / 2)];
-            go();
-        });
-        const release = () => { target = [0, 0]; go(); };
-        card.addEventListener('pointerleave', release);
+        const { release } = pull_towards_pointer(card, PULL, p => card.style.setProperty('--card-t', offset(p, PULL)));
         releases.push(release);
     });
     document.querySelectorAll('.portfolio-filter').forEach(btn => btn.addEventListener('click', () => releases.forEach(r => r())));
 })();
 
-/** SKILLS CONTAINER: the orange spotlight of the timeline cards while the pointer is over it (it does not move: it is too big) */
+/** SKILLS CONTAINER: only the spotlight, it is too big to be pulled */
 (function init_skills_card() {
     const card = document.querySelector('#skills .section-box');
-    if (!card || !window.matchMedia('(hover: hover) and (pointer: fine)').matches)
-        return;
-    card.addEventListener('pointermove', e => {
-        const r = card.getBoundingClientRect();
-        card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-        card.style.setProperty('--my', (e.clientY - r.top) + 'px');
-        card.style.setProperty('--spot', '1');
-    });
-    card.addEventListener('pointerleave', () => card.style.setProperty('--spot', '0'));
+    if (card && hover_pointer)
+        spotlight(card);
 })();
 
-/** BLOG TOP CARD: the same orange spotlight and pull towards the pointer as the about card, only while it is over the card */
+/** BLOG TOP CARD: like the about card (without the photo) */
 (function init_blog_card() {
-    const card = document.querySelector('#blog > .section-box');
-    if (!card || !window.matchMedia('(hover: hover) and (pointer: fine)').matches)
+    const card = document.querySelector('#blog > .section-box'),
+          PULL = [7, 5];   // max pull towards the pointer (x, y), in px
+    if (!card || !hover_pointer)
         return;
-    const moves = !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-          PULL = [7, 5],   // max pull towards the pointer (x, y), in px: the same as the about card
-          EASE = 0.11;     // fraction of the remaining distance covered each frame
-    const shape = (v, range) => {
-        const c = Math.max(-1, Math.min(1, v / range));
-        return Math.sign(c) * Math.pow(Math.abs(c), 0.85);
-    };
-    let target = [0, 0], pull = [0, 0], frame = 0;
-    const step = () => {
-        pull = pull.map((v, i) => v + (target[i] - v) * EASE);
-        const settled = pull.every((v, i) => Math.abs(target[i] - v) < 0.003);
-        if (settled)
-            pull = target.slice();
-        const rest = pull[0] === 0 && pull[1] === 0;
-        card.style.setProperty('--card-t', rest ? 'none'
-            : `translate3d(${(pull[0] * PULL[0]).toFixed(2)}px, ${(pull[1] * PULL[1]).toFixed(2)}px, 0)`);
-        frame = settled ? 0 : requestAnimationFrame(step);
-    };
-    const go = () => { if (moves && !frame) frame = requestAnimationFrame(step); };
-    card.addEventListener('pointermove', e => {
-        const r = card.getBoundingClientRect();
-        // The spotlight follows the pointer inside the card (the card's own pull included in r)
-        card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-        card.style.setProperty('--my', (e.clientY - r.top) + 'px');
-        card.style.setProperty('--spot', '1');
-        // Measure the card where it would be without the pull, otherwise it would chase the pointer it reacts to
-        const cx = r.left + r.width / 2 - pull[0] * PULL[0], cy = r.top + r.height / 2 - pull[1] * PULL[1];
-        target = [shape(e.clientX - cx, r.width / 2), shape(e.clientY - cy, r.height / 2)];
-        go();
-    });
-    card.addEventListener('pointerleave', () => {
-        card.style.setProperty('--spot', '0');
-        target = [0, 0];
-        go();
-    });
+    spotlight(card);
+    if (motion_ok)
+        pull_towards_pointer(card, PULL, p => card.style.setProperty('--card-t', offset(p, PULL)));
 })();
 
 /**
@@ -584,7 +523,8 @@ let navbar_morph = change => change();
     const list = document.querySelector('#navbar .navbar-nav');
     if (!list)
         return;
-    const items = Array.from(list.querySelectorAll('.nav-item')).filter(li => li.querySelector('.nav-under'));
+    const nav = list.closest('.navbar'),
+          items = Array.from(list.querySelectorAll('.nav-item')).filter(li => li.querySelector('.nav-under'));
     const bar = document.createElement('span');
     bar.className = 'nav-indicator';
     bar.setAttribute('aria-hidden', 'true');
@@ -612,6 +552,7 @@ let navbar_morph = change => change();
         };
     };
     let morphing = false;   // the items are gliding: the bar waits for them (navbar_morph places it by itself)
+    // (force is compared with true because place is also an event handler, which gets an event)
     const place = force => {
         if (morphing && force !== true)
             return;
@@ -655,16 +596,17 @@ let navbar_morph = change => change();
     if (window.ResizeObserver)
         new ResizeObserver(place).observe(list);    // language switch, the bar changing height when scrolling...
     window.addEventListener('resize', place);
-    document.querySelector('.navbar') && document.querySelector('.navbar').addEventListener('transitionend', place);
+    if (nav)
+        nav.addEventListener('transitionend', place);
     if (document.fonts !== undefined)
         document.fonts.ready.then(place);
 
     // ---- The navbar changing state: every item glides to its place in the other state
     // Items that stay move from their old place to their new one. Items that go (or come) have no place in the
-    // other state, so they travel with their nearest neighbour that stays: what goes is gone after the first half of the move, what comes fades in over the whole of it.
-    const nav = list.closest('.navbar');
+    // other state, so they travel with their nearest neighbour that stays. What goes is gone after the first half of
+    // the move; what comes fades in over the whole of it.
     const MORPH = 600, MORPH_EASE = 'cubic-bezier(0.45, 0.05, 0.2, 1)',   // soft start and soft landing
-          LEAVE = 0.5,  // what goes is gone after this fraction of the time: shorter than the move of what stays
+          LEAVE = 0.5,  // what goes is gone after this fraction of the move
           SLIDE = 14;   // px the brand slides when it comes or goes
     let running = [], ghostLayer = null;
     const showing = el => el && el.offsetParent !== null;
@@ -700,11 +642,10 @@ let navbar_morph = change => change();
             ghostLayer.remove();
         ghostLayer = null;
         change();
-        // The bar goes to its final place at once inside the menu, and the difference with where it was on the
-        // window is played like the items': same time, same curve (the menu itself jumps, so a transition of the bar
-        // inside it would not follow the items)
-        // (its colour changes with the navbar, white on the orange bar and orange on the photo: if it changed at once
-        // it would be orange on the still orange bar for a moment and look like it blinked)
+        // The bar goes to its final place in the menu at once, and the difference with where it was on the window is
+        // played like the items' (the menu itself jumps, so a transition inside it would not follow them). Its colour
+        // changes with the navbar, white on the orange bar and orange on the photo: at once, it would be orange on
+        // the still orange bar for a moment and look like it blinked
         bar.style.transition = 'width .25s ease, margin-left .25s ease, opacity .2s linear, background-color .3s ease-out';
         place(true);
         morphing = true;
@@ -716,8 +657,7 @@ let navbar_morph = change => change();
         if (barFrom && bar.classList.contains('ready')) {
             const to = rectOf(bar),
                   dx = barFrom.left + barFrom.width / 2 - (to.left + to.width / 2), dy = barFrom.top - to.top;
-            // (the bar gets its place in the menu from `transform`, so this one is played with `translate`, which
-            // adds to it: animating `transform` would replace the place in the menu while it plays)
+            // Played with `translate`, which adds to the bar's place in the menu (`transform`) instead of replacing it
             if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5)
                 play(bar, [{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }]);
         }
@@ -896,6 +836,7 @@ let navbar_morph = change => change();
  * ABOUT CARD, ROLE: the line under the name is set as wide as the name (never smaller than its normal size).
  * The size goes in --role-size, which only the screen styles use, so the PDF keeps its own.
  */
+const ROLE_LINE_HEIGHT = 1.2;   // same as the css one
 function fit_role() {
     const name = document.querySelector('#about h1'),
           role = document.querySelector('#about h2.profile-position');
@@ -925,7 +866,6 @@ function fit_role() {
     role.style.setProperty('--role-size', size.toFixed(2) + 'px');
     role.style.setProperty('--role-lh', (biggest * ROLE_LINE_HEIGHT).toFixed(2) + 'px');
 }
-const ROLE_LINE_HEIGHT = 1.2;   // same as the css one
 if (document.fonts !== undefined)
     document.fonts.ready.then(fit_role);
 let fit_role_timer = 0;
@@ -956,7 +896,7 @@ function init_email_placeholder() {
     pill.className = 'email-pill';
     pill.setAttribute('aria-hidden', 'true');
     holder.appendChild(pill);                    // after the link, so that the CSS can see when it is hovered
-    link.classList.add('pixelated');
+    link.classList.add('email-hidden');
     link.setAttribute('role', 'button');
     link.setAttribute('aria-label', 'Reveal email');
     link.tabIndex = 0;
@@ -1017,7 +957,7 @@ function init_email_placeholder() {
         busy = true;
         pill.remove();
         slot.style.cssText = '';
-        link.classList.remove('pixelated');
+        link.classList.remove('email-hidden');
         link.removeAttribute('role');
         link.removeAttribute('aria-label');
         link.removeAttribute('tabindex');

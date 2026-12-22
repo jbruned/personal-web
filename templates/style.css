@@ -9,7 +9,11 @@
  */
 :root {
     --page-bg-rgb: 239, 239, 239;  /* the colour of the page, also where the picture of the header fades out */
-    /* shadow of the timeline cards, the portfolio cards and the skills container (the About card has its own) */
+    --card-radius: 22px;
+    /* the big cards: the About card and the top card of the blog */
+    --card-shadow: 0 0 0 1px rgba(20, 16, 10, 0.04), 0 2px 4px rgba(20, 16, 10, 0.04),
+                   0 14px 26px -8px rgba(20, 16, 10, 0.12), 0 36px 70px -26px rgba(20, 16, 10, 0.3);
+    /* the smaller ones, of which there are several on screen at once: timeline, portfolio and skills */
     --soft-shadow: 0 0 0 1px rgba(20, 16, 10, 0.04), 0 2px 4px rgba(20, 16, 10, 0.05),
                    0 12px 24px -10px rgba(20, 16, 10, 0.17), 0 26px 44px -24px rgba(20, 16, 10, 0.2);
 }
@@ -803,7 +807,7 @@ header {
         inset: 0;
         height: 100%;
         max-width: none;
-        transform: var(--photo-t, none);
+        translate: var(--photo-t, none);
     }
     /* Contact shadow: a blurred silhouette of the photo that only falls on the inside
        of the box, fading upwards from its bottom edge (20px above the photo's bottom). */
@@ -856,7 +860,7 @@ header {
 #about ul>li>span.cont {
     position: relative;
 }
-#about .mailto_link.pixelated > [data-string="email_addr"] {
+#about .mailto_link.email-hidden > [data-string="email_addr"] {
     color: transparent;
     letter-spacing: -1px; /* the width of the placeholder: a bit narrower than the asterisks */
 }
@@ -894,20 +898,67 @@ header {
     to { transform: translateX(100%); }
 }
 /*
+ * Cards (screen only: the PDF has its own layout): the About card, the top card of the blog, the timeline cards,
+ * the portfolio cards and the skills container. script.js sets --mx, --my and --spot (where the pointer is) for the
+ * spotlight, and --card-t (the pull towards the pointer) for all but the skills container.
+ */
+@media screen {
+    #about .section-box,
+    #blog > .section-box {
+        box-shadow: var(--card-shadow);
+        --spot-size: 480px;
+        --spot-strong: 0.14;
+        --spot-weak: 0.055;
+    }
+    .timeline-box-inner,
+    #portfolio .grid-box,
+    #skills .section-box {
+        box-shadow: var(--soft-shadow);
+    }
+    #about .section-box,
+    #blog > .section-box,
+    .timeline-box-inner,
+    #portfolio .grid-box,
+    #skills .section-box {
+        border-radius: var(--card-radius);
+        /* so that the spotlight can sit between the card and its content, and the picture that zooms in the
+           portfolio cards is clipped by the corners in every browser */
+        isolation: isolate;
+    }
+    /* The pull is the individual "translate" property: "transform" is used by the entrance animations and by Isotope */
+    #about .section-box,
+    #blog > .section-box,
+    .timeline-box-inner,
+    #portfolio .grid-box {
+        translate: var(--card-t, none);
+    }
+    /* Orange spotlight that follows the pointer. The triangles of the timeline cards get theirs below */
+    #about .section-box::before,
+    #blog > .section-box::before,
+    .timeline-box-inner::before,
+    #skills .section-box::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+    }
+    #about .section-box::before,
+    #blog > .section-box::before,
+    .timeline-box-inner::before,
+    #skills .section-box::before,
+    .timeline-box-inner .arrow::after {
+        pointer-events: none;
+        background: radial-gradient(var(--spot-size, 360px) circle at var(--mx, 50%) var(--my, 50%),
+                    rgba(255, 152, 1, var(--spot-strong, 0.085)), rgba(255, 152, 1, var(--spot-weak, 0.03)) 45%, transparent 72%);
+        opacity: var(--spot, 0);
+        transition: opacity 0.35s ease;
+    }
+}
+/*
  * About card (screen only: the PDF has its own layout in print.css)
  */
 @media screen {
-    #about .section-box {
-        border-radius: 22px;
-        box-shadow: 0 0 0 1px rgba(20, 16, 10, 0.04), 0 2px 4px rgba(20, 16, 10, 0.04),
-                    0 14px 26px -8px rgba(20, 16, 10, 0.12), 0 36px 70px -26px rgba(20, 16, 10, 0.3);
-        /* Pulled towards the pointer by script.js while it is over the card */
-        transform: var(--card-t, none);
-    }
-    #about .section-box > .row {
-        position: relative;
-        z-index: 1;
-    }
     /* A bit more room between the photo and the text. Less on tablets, where the text column is narrow */
     @media (min-width: 768px) {
         #about .section-box > .row > div:not(.about-photo) {
@@ -918,18 +969,6 @@ header {
         #about .section-box > .row > div:not(.about-photo) {
             padding-left: 1.75rem;
         }
-    }
-    /* Orange spotlight that follows the pointer (--mx, --my, --spot are set in script.js) */
-    #about .section-box::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        pointer-events: none;
-        background: radial-gradient(480px circle at var(--mx, 50%) var(--my, 50%),
-                    rgba(255, 152, 1, 0.14), rgba(255, 152, 1, 0.055) 45%, transparent 72%);
-        opacity: var(--spot, 0);
-        transition: opacity 0.35s ease;
     }
     #about h1 {
         font-size: 40px;
@@ -1232,51 +1271,29 @@ header {
 }
 
 /*
- * Timeline cards: same radius, shadow and text colours as the About card (screen only, the PDF has its own layout)
+ * Timeline cards: the text colours of the About card (screen only, the PDF has its own layout). Radius, shadow,
+ * spotlight and pull are under "Cards".
  */
 @media screen {
     .timeline-box {
         color: #5d6472;
     }
-    .timeline-box-inner {
-        border-radius: 22px;
-        /* Lighter than the About card's: there are several of them on screen at once */
-        box-shadow: var(--soft-shadow);
-        isolation: isolate;   /* so that the spotlight can sit between the card and its content */
-        /* Pulled towards the pointer by script.js while it is over the card. This is the individual
-           "translate" property because "transform" is already used by the entrance animation */
-        translate: var(--card-t, none);
-    }
-    /* Orange spotlight that follows the pointer, weaker than the About card's (--mx, --my, --spot: script.js) */
-    .timeline-box-inner::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        border-radius: inherit;
-        pointer-events: none;
-        background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%),
-                    rgba(255, 152, 1, 0.085), rgba(255, 152, 1, 0.03) 45%, transparent 72%);
-        opacity: var(--spot, 0);
-        transition: opacity 0.35s ease;
-    }
     /* The date tab moves a bit more than the card, sideways only (--date-t is set in script.js) */
     .timeline-box .date span {
         translate: var(--date-t, none);
     }
-    /* The triangle that joins the card to the timeline is a separate element outside the card: this lays the
-       same spotlight over it (--ax, --ay are the pointer relative to the triangle, set in script.js) */
+    /* The triangle that joins the card to the timeline is a separate element outside the card. It gets the same
+       spotlight, with the pointer relative to itself (--ax, --ay are set in script.js) */
+    .timeline-box-inner .arrow {
+        --mx: var(--ax, 50%);
+        --my: var(--ay, 50%);
+    }
     .timeline-box-inner .arrow::after {
         content: "";
         position: absolute;
         top: 0;
         width: 10px;
         height: 40px;
-        pointer-events: none;
-        background: radial-gradient(360px circle at var(--ax, 50%) var(--ay, 50%),
-                    rgba(255, 152, 1, 0.085), rgba(255, 152, 1, 0.03) 45%, transparent 72%);
-        opacity: var(--spot, 0);
-        transition: opacity 0.35s ease;
     }
     .timeline-box-left .arrow::after {
         left: 0;
@@ -1291,70 +1308,6 @@ header {
     }
     .timeline-box h4 {
         color: #6b7280;
-    }
-}
-
-/*
- * Portfolio cards: same radius as the About card, a light shadow and the pull towards the pointer (screen only).
- * Isotope moves the .grid-item (with transform) when it filters or reorders, so everything here goes on the
- * .grid-box inside it, and the pull uses the individual "translate" property: they never touch each other.
- */
-@media screen {
-    #portfolio .grid-box {
-        border-radius: 22px;
-        box-shadow: var(--soft-shadow);
-        isolation: isolate;   /* so that the zooming picture is clipped by the rounded corners in every browser */
-        translate: var(--card-t, none);
-    }
-}
-
-/*
- * Skills container: same radius and light shadow as the timeline cards, and their orange spotlight on hover
- * (--mx, --my, --spot are set in script.js). It does not follow the pointer: the container is too big for that.
- */
-@media screen {
-    #skills .section-box {
-        border-radius: 22px;
-        box-shadow: var(--soft-shadow);
-        isolation: isolate;   /* so that the spotlight can sit between the container and its content */
-    }
-    #skills .section-box::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        border-radius: inherit;
-        pointer-events: none;
-        background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%),
-                    rgba(255, 152, 1, 0.085), rgba(255, 152, 1, 0.03) 45%, transparent 72%);
-        opacity: var(--spot, 0);
-        transition: opacity 0.35s ease;
-    }
-}
-
-/*
- * Blog top card: the same look as the About card (radius, shadow, orange spotlight that follows the pointer, pull
- * towards it; --mx, --my, --spot and --card-t are set in script.js). Screen only.
- */
-@media screen {
-    #blog > .section-box {
-        border-radius: 22px;
-        box-shadow: 0 0 0 1px rgba(20, 16, 10, 0.04), 0 2px 4px rgba(20, 16, 10, 0.04),
-                    0 14px 26px -8px rgba(20, 16, 10, 0.12), 0 36px 70px -26px rgba(20, 16, 10, 0.3);
-        isolation: isolate;   /* so that the spotlight can sit between the card and its content */
-        transform: var(--card-t, none);
-    }
-    #blog > .section-box::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        border-radius: inherit;
-        pointer-events: none;
-        background: radial-gradient(480px circle at var(--mx, 50%) var(--my, 50%),
-                    rgba(255, 152, 1, 0.14), rgba(255, 152, 1, 0.055) 45%, transparent 72%);
-        opacity: var(--spot, 0);
-        transition: opacity 0.35s ease;
     }
 }
 
