@@ -83,6 +83,116 @@ function translate(lang = 'en') {
         callbackActiveFilter();
 }
 
+/**
+ * LANGUAGE SWITCH: the text that is on screen goes out of focus and fades, the new language is put in (all of the
+ * page at once, translate() does that), and the text comes back into focus, from the top of the screen downwards.
+ * All the text on screen goes through it, also the words that are the same in both languages, so that a line does not
+ * change half of its words, and so do the icons and the placeholder that sit in the middle of that text. Not the
+ * language switch itself, nor my name, nor the years of the timeline. Text that is not visible (below the fold,
+ * shown only on hover, still revealing itself) just changes.
+ * What changes place or size because of the words (the menu icons, the height of the timeline cards) glides to
+ * its new place instead of jumping.
+ */
+const SWITCH = { out: 170, in: 300, spread: 160, blur: '6px', glide: 340 };   // ms, ms, ms from top to bottom of the screen, px, ms
+const SWITCH_STILL = '.lang-switch, #about h1, .navbar-brand, .timeline-box .date, [aria-hidden="true"], script, style, noscript, textarea';
+let switching = null;   // the switch that is running: { animations }
+const on_screen = el => {
+    const r = el.getBoundingClientRect(), height = window.innerHeight;
+    if (!r.width || !r.height || r.bottom < -50 || r.top > height + 50)
+        return false;
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
+        const c = getComputedStyle(e);
+        if (c.visibility === 'hidden' || +c.opacity < 0.05)
+            return false;   // hidden until hovered, still revealing itself...
+    }
+    return true;
+};
+/** The elements that hold the text on screen, none inside another: what translate() rewrites, or else the text's own parent */
+function text_on_screen() {
+    const chosen = [];
+    const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode: n => n.nodeValue.trim() && !n.parentElement.closest(SWITCH_STILL) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
+    });
+    const add = el => {
+        if (chosen.some(c => c.contains(el)) || !on_screen(el))
+            return;
+        for (let k = chosen.length - 1; k >= 0; k--)
+            if (el.contains(chosen[k]))
+                chosen.splice(k, 1);
+        chosen.push(el);
+    };
+    for (let n = words.nextNode(); n; n = words.nextNode()) {
+        let el = n.parentElement;
+        for (let e = el; e; e = e.parentElement)
+            if (e.hasAttribute('data-string'))
+                el = e;   // translate() replaces what is inside it, so the animation has to be on it
+        add(el);
+    }
+    // What sits among the text and has none of its own: the icon of a button, the placeholder of the email
+    const among = Array.from(chosen).flatMap(el => Array.from(el.parentElement.children).filter(c => c.matches('i') && !c.closest('#navbar')));
+    among.concat(Array.from(document.querySelectorAll('.email-pill'))).forEach(add);
+    // A list item whose text is all in elements of its own would leave its bullet behind
+    chosen.map(el => el.closest('li')).filter(li => li && !li.closest('#navbar')).forEach(add);
+    return chosen;
+}
+async function switch_language(lang) {
+    if (switching)
+        switching.animations.forEach(a => a.cancel());   // a switch that was still running
+    if (!Element.prototype.animate || document.readyState !== 'complete'
+        || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        switching = null;
+        translate(lang);
+        return;
+    }
+    const job = switching = { animations: [] }, els = text_on_screen();
+    const go = (el, frames, options) => {
+        const a = el.animate(frames, options);
+        job.animations.push(a);
+        return a.finished;
+    };
+    const blur = (frames, duration, easing, spread) => Promise.allSettled(els.map(el => {
+        const delay = spread ? Math.max(0, Math.min(1, el.getBoundingClientRect().top / window.innerHeight)) * SWITCH.spread : 0;
+        return go(el, frames, { duration, easing, delay, fill: 'both' });
+    }));
+    await blur([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: `blur(${SWITCH.blur})` }], SWITCH.out, 'ease-in', false);
+    if (switching !== job)
+        return;   // another switch took over
+    // What moves or changes size with the words: measured before and after the new text goes in
+    const icons = Array.from(document.querySelectorAll('#navbar .nav-link > i')).filter(i => i.getClientRects().length),
+          cards = Array.from(document.querySelectorAll('.timeline-box-inner')),
+          at = new Map(icons.map(i => [i, i.getBoundingClientRect()])),
+          tall = new Map(cards.map(c => [c, c.getBoundingClientRect().height])),
+          bar = document.querySelector('.nav-indicator'),
+          barWas = bar && bar.getClientRects().length ? bar.getBoundingClientRect() : null;
+    if (barWas)
+        bar.style.transition = 'none';   // the underline is carried by the glide below, not by its own transition
+    translate(lang);
+    const glides = [];
+    const glide = { duration: SWITCH.glide, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
+    if (barWas) {
+        window.dispatchEvent(new Event('relayout'));   // it finds its place under the new words now
+        const now = bar.getBoundingClientRect(), dx = barWas.left - now.left, dy = barWas.top - now.top;
+        bar.style.transition = '';
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5)
+            glides.push(go(bar, [{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], glide));
+    }
+    icons.forEach(i => {
+        const was = at.get(i), now = i.getBoundingClientRect(), dx = was.left - now.left, dy = was.top - now.top;
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5)
+            glides.push(go(i, [{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], glide));
+    });
+    cards.forEach(c => {
+        const was = tall.get(c), now = c.getBoundingClientRect().height;
+        if (Math.abs(was - now) > 1)
+            glides.push(go(c, [{ height: was + 'px' }, { height: now + 'px' }], glide));
+    });
+    await Promise.allSettled(glides.concat(blur([{ opacity: 0, filter: `blur(${SWITCH.blur})` }, { opacity: 1, filter: 'blur(0)' }], SWITCH.in, 'ease-out', true)));
+    if (switching !== job)
+        return;
+    job.animations.forEach(a => a.cancel());
+    switching = null;
+}
+
 /** ANIMATIONS **/
 const THRESHOLD_SCROLL_ANIMATIONS = 20;
 function is_visible (elem) {
@@ -97,7 +207,7 @@ function is_visible (elem) {
 $(window).on("load", function() {
     // Get user language and translate
     document.getElementById('lang-switch').onchange = () => {
-        translate(document.getElementById('lang-switch').checked ? 'en' : 'es');
+        switch_language(document.getElementById('lang-switch').checked ? 'en' : 'es');
     }
     const path_url = window.location.pathname,
           path_lang = path_url == "/es" || path_url == "/en" ? path_url.substring(1) : null,
@@ -573,7 +683,7 @@ let navbar_morph = change => change();
     // transform on a parent cancels out.
     const textBox = li => {
         const link = li.querySelector('.nav-link');
-        const label = link && Array.from(link.children).find(c => c.tagName === 'SPAN' && c.textContent.trim());
+        const label = link && Array.from(link.children).find(c => c.tagName === 'SPAN' && c.textContent.trim() && c.getClientRects().length);
         const range = document.createRange();
         range.selectNodeContents(label || link.querySelector('i') || link);
         const rects = Array.from(range.getClientRects()).filter(r => r.width && r.height);
@@ -629,6 +739,7 @@ let navbar_morph = change => change();
     if (window.ResizeObserver)
         new ResizeObserver(place).observe(list);    // language switch, the bar changing height when scrolling...
     window.addEventListener('resize', place);
+    window.addEventListener('relayout', place);   // sent by switch_language(), once the new words are in
     if (nav)
         nav.addEventListener('transitionend', place);
     if (document.fonts !== undefined)
@@ -636,11 +747,16 @@ let navbar_morph = change => change();
 
     // ---- The navbar changing state: every item glides to its place in the other state
     // Items that stay move from their old place to their new one. Items that go (or come) have no place in the
-    // other state, so they travel with their nearest neighbour that stays. What goes is gone after the first half of
-    // the move; what comes fades in over the whole of it.
+    // other state: they travel to the middle of the label they belong to (the nearest one that stays), which is
+    // moving too, and what comes starts from there. What goes is gone after the first half of the move.
     const MORPH = 600, MORPH_EASE = 'cubic-bezier(0.45, 0.05, 0.2, 1)',   // soft start and soft landing
           LEAVE = 0.5,  // what goes is gone after this fraction of the move
           SLIDE = 14;   // px the brand slides when it comes or goes
+    // What comes in appears late and quickly: it starts from where its neighbour was, and must not be seen peeking
+    // out next to it. The brand is the other way round: it is quick to leave and appears just after the bar does
+    const COMES = { delay: 150, duration: 250, easing: 'ease-out', fill: 'backwards' },
+          BRAND_IN = { delay: 80, duration: 260, easing: 'ease-out', fill: 'backwards' },
+          BRAND_OUT = { duration: 160, easing: 'ease-in', fill: 'forwards' };
     let running = [], ghostLayer = null;
     const showing = el => el && el.offsetParent !== null;
     // The menu slides in when the page opens (animate-down): until that is over its items are not where they will be
@@ -650,17 +766,28 @@ let navbar_morph = change => change();
         return !!slide && (!slide.classList.contains('animated') || slide.getAnimations().length > 0);
     };
     const centre = r => [r.left + r.width / 2, r.top + r.height / 2];
+    // The orange bar keeps the height of the scrolled navbar (see style.css), which is what it has now if it is scrolled
+    const measureBar = () => {
+        if (nav && !nav.classList.contains('navbar-top'))
+            nav.style.setProperty('--bar-h', nav.offsetHeight + 'px');
+    };
+    window.addEventListener('resize', measureBar);
+    measureBar();
     navbar_morph = change => {
         const wide = window.matchMedia('(min-width: 992px)').matches,
               calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!nav || document.readyState !== 'complete' || entering() || !wide || calm || !Element.prototype.animate) {
             change();
+            measureBar();
             return;
         }
         // 1. Where everything is now (including whatever is still gliding from an earlier change)
         const rectOf = el => el.getBoundingClientRect();
         const links = Array.from(list.querySelectorAll('.nav-link')).filter(showing)
-                           .map(link => ({ link, label: link.querySelector(':scope > span'), icon: link.querySelector(':scope > i') }));
+                           .map(link => {
+                               const label = link.querySelector(':scope > span');
+                               return { link, label: showing(label) ? label : null, icon: link.querySelector(':scope > i') };   // (the download link has a label on phones only)
+                           });
         links.forEach(m => { m.rect = rectOf(m.link); m.from = m.label ? rectOf(m.label) : null; m.iconRect = showing(m.icon) ? rectOf(m.icon) : null; });
         const lang = list.querySelector('.lang-switch'),
               langFrom = showing(lang) ? rectOf(lang) : null;
@@ -675,6 +802,7 @@ let navbar_morph = change => change();
             ghostLayer.remove();
         ghostLayer = null;
         change();
+        measureBar();
         // The bar goes to its final place in the menu at once, and the difference with where it was on the window is
         // played like the items' (the menu itself jumps, so a transition inside it would not follow them). Its colour
         // changes with the navbar, white on the orange bar and orange on the photo: at once, it would be orange on
@@ -708,14 +836,27 @@ let navbar_morph = change => change();
             const to = rectOf(lang);
             move(lang, langFrom.left - to.left, langFrom.top - to.top);
         }
-        // The neighbour that stays and is nearest to a point: the item that goes with it moves like it
+        // The label that stays and is nearest to a point
         const nearest = (point, at) => {
             let best = null, bestD = Infinity;
             stay.forEach(m => {
                 const c = centre(at(m)), d = Math.hypot(c[0] - point[0], c[1] - point[1]);
                 if (d < bestD) { bestD = d; best = m; }
             });
-            return best ? best.move : [0, 0];
+            return best;
+        };
+        // From a place to the middle of the label where it ends up: what goes travels this far, what comes starts this far
+        const towards = (anchor, from) => {
+            if (!anchor)
+                return [0, 0];
+            const c = centre(anchor.from);
+            return [c[0] + anchor.move[0] - from[0], c[1] + anchor.move[1] - from[1]];
+        };
+        const awayFrom = (anchor, to) => {
+            if (!anchor)
+                return [0, 0];
+            const c = centre(anchor.from);
+            return [c[0] - to[0], c[1] - to[1]];
         };
         // Copies of what goes, where it was: the navbar is fixed at the corner, so window coordinates are its own
         ghostLayer = document.createElement('ul');
@@ -724,10 +865,19 @@ let navbar_morph = change => change();
         // (behind the real items, so a copy that goes past one, like the language switch, does it underneath)
         ghostLayer.style.cssText = 'position:absolute;z-index:-1;left:0;top:0;width:100%;height:100%;margin:0;padding:0;display:block;pointer-events:none;overflow:visible';
         nav.appendChild(ghostLayer);
-        const leave = (node, rect, by, extra = '') => {
+        // The copy is built with other styles than the original, so what is inside it does not land exactly where it
+        // was: `probe` says which element inside it to compare (a selector) and where that one was, and the copy is
+        // moved by the difference, so that nothing jumps when it takes the place of the original
+        const leave = (node, rect, by, extra, probe, fadeOut = { duration: MORPH * LEAVE, fill: 'forwards' }) => {
             node.style.cssText += `;position:absolute;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;margin:0;${extra}`;
             ghostLayer.appendChild(node);
-            fade(node, 1, 0, { duration: MORPH * LEAVE, fill: 'forwards' });   // gone while it is still travelling
+            const mark = node.matches(probe.selector) ? node : node.querySelector(probe.selector);
+            if (mark) {
+                const at = rectOf(mark);
+                node.style.left = (rect.left + probe.rect.left - at.left) + 'px';
+                node.style.top = (rect.top + probe.rect.top - at.top) + 'px';
+            }
+            fade(node, 1, 0, fadeOut);   // gone while it is still travelling
             play(node, [{ transform: 'none' }, { transform: `translate(${by[0]}px, ${by[1]}px)` }]);
         };
         links.forEach(m => {
@@ -739,8 +889,8 @@ let navbar_morph = change => change();
                     wrap.className = m.link.className;
                     icon.style.setProperty('display', 'inline-block', 'important');
                     wrap.appendChild(icon);
-                    leave(wrap, m.iconRect, m.move || nearest(centre(m.iconRect), x => x.from),
-                          'display:block;padding:0;line-height:' + m.iconRect.height + 'px');
+                    leave(wrap, m.iconRect, towards(m.move ? m : nearest(centre(m.iconRect), x => x.from), centre(m.iconRect)),
+                          'display:block;padding:0;line-height:' + m.iconRect.height + 'px', { selector: 'i', rect: m.iconRect });
                 }
                 return;
             }
@@ -749,19 +899,28 @@ let navbar_morph = change => change();
             copy.style.setProperty('display', 'block', 'important');
             // (the icons inside are hidden by the rules of the scrolled navbar, which the copy lives in)
             copy.querySelectorAll('i').forEach(i => i.style.setProperty('display', 'inline-block', 'important'));
-            leave(copy, m.rect, nearest(centre(m.rect), x => x.from), 'padding:0;height:' + m.rect.height + 'px');
+            leave(copy, m.rect, towards(nearest(centre(m.rect), x => x.from), centre(m.rect)), 'padding:0;height:' + m.rect.height + 'px',
+                  m.label ? { selector: ':scope > span', rect: m.from } : { selector: 'i', rect: m.iconRect });
         });
-        // What was not there and is now: comes in from where its neighbour was, fading in the whole way
+        // What was not there and is now: comes in from the middle of its label, where that was
         const before = new Set(links.map(m => m.link)), iconsBefore = new Set(links.filter(m => m.iconRect).map(m => m.icon));
         Array.from(list.querySelectorAll('.nav-link')).filter(a => showing(a) && !before.has(a)).forEach(a => {
-            const by = nearest(centre(rectOf(a)), x => x.label ? rectOf(x.label) : x.rect);
-            fade(a, 0, 1);
-            move(a, -by[0], -by[1]);
+            const from = awayFrom(nearest(centre(rectOf(a)), x => x.label ? rectOf(x.label) : x.rect), centre(rectOf(a)));
+            fade(a, 0, 1, COMES);
+            move(a, from[0], from[1]);
         });
-        Array.from(list.querySelectorAll('.nav-link > i')).filter(i => showing(i) && !iconsBefore.has(i)).forEach(i => fade(i, 0, 1));
+        // (an icon of a link that stays starts from the middle of that link's own label, in the link's own frame)
+        Array.from(list.querySelectorAll('.nav-link > i')).filter(i => showing(i) && !iconsBefore.has(i)).forEach(i => {
+            fade(i, 0, 1, COMES);
+            const label = i.parentElement.querySelector(':scope > span');
+            if (showing(label)) {
+                const l = centre(rectOf(label)), c = centre(rectOf(i));
+                play(i, [{ translate: `${l[0] - c[0]}px ${l[1] - c[1]}px` }, { translate: '0 0' }]);
+            }
+        });
         // The brand slides and fades
         if (showing(brand) && !brandWas) {
-            fade(brand, 0, 1);
+            fade(brand, 0, 1, BRAND_IN);
             move(brand, -SLIDE, 0);
         } else if (!showing(brand) && brandWas) {
             const copy = brand.cloneNode(true);
@@ -769,7 +928,7 @@ let navbar_morph = change => change();
             copy.style.margin = '0';
             const holder = document.createElement('span');
             holder.appendChild(copy);
-            leave(holder, brandWas, [-SLIDE, 0]);
+            leave(holder, brandWas, [-SLIDE, 0], '', { selector: '.navbar-brand', rect: brandWas }, BRAND_OUT);
         }
         // 4. When all is over, give the bar back its own transition and let it follow the layout again
         const mine = running.slice();

@@ -346,6 +346,12 @@ textarea {
     margin: 0;
     padding: 0;
 }
+@media (max-width: 991.98px) {
+    /* In the dropdown the download link has its text next to the icon, like Blog and Source code */
+    .nav-link.nav-link-icon i {
+        font-size: 22px !important;
+    }
+}
 .navbar-top i, .navbar-top .top-only {
     display: inline-block !important;
 }
@@ -723,6 +729,25 @@ header {
     transition: display 0.15s linear 0s;
 }
 @media (min-width: 992px) {
+    /* The orange bar is a layer of its own, with the height the navbar has once scrolled (script.js sets --bar-h):
+       at the top of the page the navbar is taller (more padding) and the bar must not grow while it fades out */
+    .navbar.mibg {
+        background-color: transparent;
+    }
+    .navbar::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: var(--bar-h, 100%);
+        z-index: -1;
+        background-color: #ff9801;
+        transition: opacity 0.3s ease-out;
+    }
+    .navbar-top::before {
+        opacity: 0;
+    }
     .navbar-top {
         background: none !important;
         padding: 25px 0;
