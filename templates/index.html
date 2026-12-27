@@ -123,7 +123,9 @@
                         </div>
                     </div>
                     <a class="btn icon-btn section-btn mibg no-print" href="#btn-scroll" id="btn-scroll">
-                        <i class="icon-down"></i>
+                        <!-- two chevrons, each made of two arms: on hover the second one unfolds where the first one was and keeps drifting down -->
+                        <span class="chevron chevron-lead"><span class="arm"></span><span class="arm"></span></span>
+                        <span class="chevron chevron-echo"><span class="drift"><span class="arm"></span><span class="arm"></span></span></span>
                     </a>
                 </div>
                 <div class="px-3 pt-4" id="welcome">
@@ -146,7 +148,7 @@
 
             <!-- ESTUDIOS -->
             <section id="estudios" class="section section-education">
-                <div class="animate-up">
+                <div class="animate-up" data-animate-with="#estudios .timeline-box">
                     <h2 class="section-title" data-string="education">Educación</h2>
                     <div class="timeline">
                         <div class="timeline-bar"></div>
@@ -282,11 +284,8 @@
 
             <!-- EXPERIENCIA -->
             <section id="experiencia" class="section section-experience">
-                <div class="animate-up">
+                <div class="animate-up" data-animate-with="#experiencia .timeline-box">
                     <h2 class="section-title" data-string="experience">Experiencia</h2>
-                    <p class="txt-center subtitle" data-string="experience_brief">
-                        A lo largo de mi trayectoria en el sector, he llevado a cabo proyectos de índole muy diversa, siempre con la mirada puesta en aprender y ampliar mis horizontes.<!--lo cual me ha proporcionado una visión bastante completa-->
-                    </p>
                 </div>
                 <div class="timeline">
                     <div class="timeline-bar"></div>
@@ -306,22 +305,13 @@
                                 <p class="mb-0" data-string="fb_tasks">Entre las labores que he realizado destacan:</p>
                                 <ul>
                                     <li>
-                                        <span class="d-block" data-string="fb_tasks_1">
-                                            Desplegar una red local a 1Gbps mediante cableado Cat6 en una nave industrial, servidor DHCP, redes WiFi, servidor de archivos NAS, etc.
-                                        </span>
-                                        <a class="btn btn-upper p-2 mibg m-3" data-bs-toggle="modal" data-bs-target="#portfolio-details-lan"><i class="me-1 icon-plus"></i><span data-string="project_info">Info del proyecto</span></a>
+                                        <span data-string="fb_tasks_1">Desplegar una red local a 1Gbps mediante cableado Cat6 en una nave industrial, servidor DHCP, redes WiFi, servidor de archivos NAS, etc.</span> <button type="button" class="project-link no-print" data-bs-toggle="modal" data-bs-target="#portfolio-details-lan"><span class="project-link-i" aria-hidden="true">i</span><span data-string="project_info">Info del proyecto</span></button>
                                     </li>
                                     <li>
-                                        <span class="d-block" data-string="fb_tasks_2">
-                                            Desarrollar desde cero una aplicación web para la venta de productos de alimentación online, con el foco puesto en crear una solución a medida.
-                                        </span>
-                                        <a class="btn btn-upper p-2 mibg m-3" data-bs-toggle="modal" data-bs-target="#portfolio-details-app_fb"><i class="me-1 icon-plus"></i><span data-string="project_info">Info del proyecto</span></a>
+                                        <span data-string="fb_tasks_2">Desarrollar desde cero una aplicación web para la venta de productos de alimentación online, con el foco puesto en crear una solución a medida.</span> <button type="button" class="project-link no-print" data-bs-toggle="modal" data-bs-target="#portfolio-details-app_fb"><span class="project-link-i" aria-hidden="true">i</span><span data-string="project_info">Info del proyecto</span></button>
                                     </li>
                                     <li>
-                                        <span class="d-block" data-string="fb_tasks_3">
-                                            Instalar una red CCTV de videovigilancia con cámaras analógicas conectadas mediante cableado UTP y cámaras IP en las distintas sucursales de la empresa.
-                                        </span>
-                                        <a class="btn btn-upper p-2 mibg m-3" data-bs-toggle="modal" data-bs-target="#portfolio-details-cctv"><i class="me-1 icon-plus"></i><span data-string="project_info">Info del proyecto</span></a>
+                                        <span data-string="fb_tasks_3">Instalar una red CCTV de videovigilancia con cámaras analógicas conectadas mediante cableado UTP y cámaras IP en las distintas sucursales de la empresa.</span> <button type="button" class="project-link no-print" data-bs-toggle="modal" data-bs-target="#portfolio-details-cctv"><span class="project-link-i" aria-hidden="true">i</span><span data-string="project_info">Info del proyecto</span></button>
                                     </li>
                                     <li data-string="fb_tasks_4">
                                         Instalación y configuración de equipos y redes, resolución de incidencias, etc.
@@ -341,11 +331,7 @@
                                     Durante un semestre como estudiante en prácticas, tuve la oportunidad de ver cómo se pueden aplicar soluciones inteligencia artificial a problemas reales.
                                     Algunas de mis tareas fueron realizar réplicas de proyectos realizados anteriormente por la empresa e implementar algunas mejoras.
                                 </p>
-                                <p data-string="neuraptic_2" class="mb-2">
-                                    Al final de mis práticas, comencé la investigación necesaria para mi TFG en el campo de Active Learning, un campo relativamente nuevo dentro de Machine Learning;
-                                    el cual me ha permitido estudiar, implementar y aplicar algunos de los modelos más recientes de la literatura.
-                                </p>
-                                <a class="btn btn-upper p-2 mibg m-3" data-bs-toggle="modal" data-bs-target="#portfolio-details-active_learning"><i class="me-1 icon-plus"></i><span data-string="project_info">Info del proyecto</span></a>
+                                <p class="mb-2"><span data-string="neuraptic_2">Al final de mis práticas, comencé la investigación necesaria para mi TFG en el campo de Active Learning, un campo relativamente nuevo dentro de Machine Learning; el cual me ha permitido estudiar, implementar y aplicar algunos de los modelos más recientes de la literatura.</span> <button type="button" class="project-link no-print" data-bs-toggle="modal" data-bs-target="#portfolio-details-active_learning"><span class="project-link-i" aria-hidden="true">i</span><span data-string="project_info">Info del proyecto</span></button></p>
                             </div>
                         </div>
                         <div class="timeline-box timeline-box-right">
@@ -395,17 +381,14 @@
             <!-- PROYECTOS -->
             <section id="portfolio" class="section-portfolio animate-up">
                 <h2 data-string="portfolio">Portafolio</h2>
-                <p class="txt-center subtitle">
-                    <span data-string="portfolio_brief">He aquí algunos de mis proyectos más destacables</span><span class="only-print" data-string="more_info_web">.<br>
-                        Se puede encontrar más información sobre ellos en mi página web.</span>
-                </p>
+                <p class="txt-center subtitle"><span class="only-print" data-string="more_info_web">Se puede encontrar más información sobre ellos en mi página web.</span></p>
                 <div class="filter">
                     <div class="filter-inner">
                         <div class="filter-btn-group">
                             <button class="portfolio-filter" data-filter="*" data-string="tag_all">Todos</button>
-                            <button class="portfolio-filter" data-filter=".sw" data-string="tag_soft">Desarrollo de software</button>
-                            <button class="portfolio-filter" data-filter=".ia" data-string="tag_ai">Inteligencia artificial</button>
-                            <button class="portfolio-filter" data-filter=".hw" data-string="tag_hw">Hardware y redes</button>
+                            <button class="portfolio-filter" data-filter=".pub" data-string="tag_pub">Publicaciones</button>
+                            <button class="portfolio-filter" data-filter=".ia" data-string="tag_ai"><span class="tag-long">Inteligencia artificial</span><span class="tag-short">IA</span></button>
+                            <button class="portfolio-filter" data-filter=".sw, .hw" data-string="tag_soft"><span class="tag-long">Software e infraestructura</span><span class="tag-short">Software e infra</span></button>
                         </div>
                         <div class="filter-bar">
                             <span id="portfolio-tag-indicator" class="filter-bar-line"></span>
@@ -425,14 +408,14 @@
                                         <h4 class="portfolio-cat" data-string="{{ project.category.string_id }}">{{ project.category.static_value }}</h4>
                                         {% endif %}
                                         <p class="text-center mb-2">
-                                            <a class="btn btn-upper mibg" data-bs-toggle="modal" data-bs-target="#portfolio-details-{{ project.id }}"><i class="me-1 icon-info"></i><span data-string="project_info">Ver proyecto</span></a>
+                                            <button type="button" class="project-more no-print" data-bs-toggle="modal" data-bs-target="#portfolio-details-{{ project.id }}"><span data-string="view_project">Ver proyecto</span></button>
                                         </p>
                                     </div>
                                 </figcaption>
                             </figure>
                         </div>
                     </div>
-                    <div class="modal fade" id="portfolio-details-{{ project.id }}" tabindex="-1" aria-labelledby="portfolio-details-{{ project.id }}-title" aria-hidden="true">
+                    <div class="modal" id="portfolio-details-{{ project.id }}" tabindex="-1" aria-labelledby="portfolio-details-{{ project.id }}-title" aria-hidden="true">
                         <div class="modal-dialog modal-fullscreen-md-down modal-dialog-scrollable">
                             <div class="modal-content">
                                 <div class="modal-header">
@@ -451,7 +434,8 @@
                                         {{ project.html.static_value }}
                                     </div>
                                     {% if project.technologies and project.technologies|length > 0 %}
-                                    <p><b data-string="used_technologies">Tecnologías utilizadas:</b><br>{{ project.technologies|join(', ') }}</p>
+                                    <p class="modal-tech-label" data-string="used_technologies">Tecnologías utilizadas</p>
+                                    <ul class="tech-chips">{% for tech in project.technologies %}<li>{{ tech }}</li>{% endfor %}</ul>
                                     {% endif %}
                                 </div>
                                 {% if project.url %}
@@ -469,7 +453,6 @@
             <!-- APTITUDES -->
             <section id="skills" class="animate-up">
                 <h2 data-string="knowledge">Conocimientos</h2>
-                <p class="txt-center subtitle" data-string="knowledge_brief">A continuación enumero las aptitudes y destrezas que considero dominar</p>
                 <div class="section-box p-5">
                     {% for section in skills %}
                     <h3 class="fw-bold" data-string="{{ section.title.string_id }}">{{ section.title.static_value }}</h3>

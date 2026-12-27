@@ -3,7 +3,7 @@
         "show": false,
         "id": "unique_project_id",
         "featured": false,
-        "cat_id": "sw/ia/hw",
+        "cat_id": "sw/ia/hw/pub (one or more, separated by spaces)",
         "media": "img or youtube url",
         "thumbnail": "img url (optional, otherwise media or youtube thumbnail wil be used)",
         "strings": {
@@ -30,7 +30,7 @@
     {
         "id": "tfm_od_is",
         "featured": true,
-        "cat_id": "ia",
+        "cat_id": "ia pub",
         "media": "https://www.youtube-nocookie.com/embed/vZSmoztQGDQ",
         "thumbnail": "/assets/portfolio/tfm_od_is_thumb.jpeg",
         "strings": {
@@ -114,7 +114,7 @@
     {
         "id": "active_learning",
         "featured": true,
-        "cat_id": "ia",
+        "cat_id": "ia pub",
         "media": "https://www.youtube-nocookie.com/embed/D7Q-SgApXpY",
         "thumbnail": "/assets/portfolio/tfg-plot.jpg",
         "strings": {

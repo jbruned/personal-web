@@ -128,9 +128,10 @@ function text_on_screen() {
                 el = e;   // translate() replaces what is inside it, so the animation has to be on it
         add(el);
     }
-    // What sits among the text and has none of its own: the icon of a button, the placeholder of the email
+    // What sits among the text and has none of its own: the icon of a button, the placeholder of the email, the
+    // whole of a project link (its underline and arrow are not text)
     const among = Array.from(chosen).flatMap(el => Array.from(el.parentElement.children).filter(c => c.matches('i') && !c.closest('#navbar')));
-    among.concat(Array.from(document.querySelectorAll('.email-pill'))).forEach(add);
+    among.concat(Array.from(document.querySelectorAll('.email-pill, .project-link'))).forEach(add);
     // A list item whose text is all in elements of its own would leave its bullet behind
     chosen.map(el => el.closest('li')).filter(li => li && !li.closest('#navbar')).forEach(add);
     return chosen;
@@ -195,10 +196,21 @@ async function switch_language(lang) {
 
 /** ANIMATIONS **/
 const THRESHOLD_SCROLL_ANIMATIONS = 20;
+const SLIDE_UP = 100;   // how far below its place an .animate-up element starts (see style.css)
+
+/** Top of an element where it will end up: inside an .animate-up that has not slid in yet it is still SLIDE_UP lower */
+function final_top(elem) {
+    let top = $(elem).offset().top;
+    for (let a = elem.parentElement; a; a = a.parentElement)
+        if (a.classList.contains('animate-up') && !a.classList.contains('animated'))
+            top -= SLIDE_UP;
+    return top;
+}
+
 function is_visible (elem) {
     let scroll_top = $(window).scrollTop() - THRESHOLD_SCROLL_ANIMATIONS,
         scroll_bottom = scroll_top + $(window).outerHeight(),
-        offset_top = $(elem).offset().top,
+        offset_top = final_top(elem),
         offset_bottom = scroll_top + Math.floor($(elem).outerHeight());
     return (scroll_bottom >= offset_top && scroll_top <= offset_bottom);
 }
@@ -241,12 +253,11 @@ $(window).on("load", function() {
             }
         }
 
-        // Animate classes animate-*
-        animated.forEach((elem, i) => {
-            if (animate_all || is_visible(elem)) {
-                $(elem).addClass('animated');
-            }
-        });
+        // Animate classes animate-*: first decide what comes in, then add the class (adding it to a parent moves what
+        // is measured inside it)
+        // data-animate-with="selector": it comes in together with another element (a header with its first card)
+        const target = elem => elem.dataset.animateWith && document.querySelector(elem.dataset.animateWith) || elem;
+        animated.filter(elem => animate_all || is_visible(target(elem))).forEach(elem => $(elem).addClass('animated'));
         animated = animated.filter(elem => !elem.classList.contains('animated'));
 
         // Animate knowledge bars
@@ -320,6 +331,13 @@ $(window).on("load", function() {
             console.log("Lazy loading " + elem.getAttribute('data-lazy-src'));
         elem.src = elem.getAttribute('data-lazy-src');
         elem.removeAttribute('data-lazy-src');
+        // A picture or video of a project window fades in over the spinner when it is ready (decoded, for the
+        // pictures), instead of popping in whenever it arrives
+        const reveal = () => elem.classList.add('loaded');
+        if (elem.tagName === 'IMG')
+            (elem.decode ? elem.decode() : Promise.reject()).then(reveal, reveal);
+        else
+            elem.addEventListener('load', reveal, { once: true });
     }
     function has_parent_with_tag(elem, tag) {
         if (elem == null)
@@ -339,7 +357,17 @@ $(window).on("load", function() {
                 else
                     this.setAttribute('data-lazy-src', this.getAttribute('data-lazy-src') + '?enablejsapi=1');
             }
-            lazy_load(this);
+            if (this.tagName !== 'IFRAME')    // the videos wait for the window to be in place (below): they make it lag
+                lazy_load(this);
+        });
+    });
+    $('.modal').on('shown.bs.modal', function() {
+        const modal = this, content = modal.querySelector('.modal-content');
+        setTimeout(() => {          // after the other handlers have started the opening animation
+            Promise.allSettled(content.getAnimations().map(a => a.finished)).then(() => {
+                if (modal.classList.contains('show'))
+                    $(modal).find('iframe[data-lazy-src]').each(function() { lazy_load(this); });
+            });
         });
     });
     // Stop iframe video on modal hide
@@ -405,7 +433,7 @@ $(window).on("load", function() {
     } else {
         const modal = document.getElementById('portfolio-details-' + idify(map_hash_url[hash_url] || hash_url));
         if (modal != null)
-            $(modal).modal('show');
+            project_windows.open_from_url(modal);
     }
 
     // Initialize tooltips
@@ -458,10 +486,10 @@ $(window).on("load", function() {
 });
 
 /**
- * CARDS: what the about card, the timeline cards, the portfolio cards, the skills container and the blog's top card
- * have in common. They all get an orange spotlight under the pointer and, all but the skills container (too big for
- * it), are pulled a little towards the pointer. The CSS does the drawing (see "Cards" in style.css): these functions
- * only set the variables it reads.
+ * CARDS: what the about card, the timeline cards, the portfolio and blog post cards, the skills container and the
+ * blog's top card have in common. They all get an orange spotlight under the pointer and, all but the skills
+ * container (too big for it), are pulled a little towards the pointer. The CSS does the drawing (see "Cards" in
+ * style.css): these functions only set the variables it reads.
  */
 const hover_pointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches,
       motion_ok = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -605,7 +633,7 @@ function pull_towards_pointer(card, max, draw) {
 })();
 
 /**
- * PORTFOLIO CARDS: pulled like the timeline cards.
+ * PORTFOLIO CARDS (and the post cards of the blog, which are the same markup): pulled like the timeline cards.
  * Isotope positions the .grid-item with transform when it filters and reorders, so the pull goes on the .grid-box
  * inside it, with the individual "translate" property. When a filter is clicked every card is released at once:
  * the layout moves under a pointer that has not moved, and no card must keep a pull that is no longer its.
@@ -615,11 +643,19 @@ function pull_towards_pointer(card, max, draw) {
         return;
     const PULL = [4, 3],   // max pull towards the pointer (x, y), in px
           releases = [];
-    document.querySelectorAll('#portfolio .grid-box').forEach(card => {
+    document.querySelectorAll('#portfolio .grid-box, #blog .grid-box').forEach(card => {
         const { release } = pull_towards_pointer(card, PULL, p => card.style.setProperty('--card-t', offset(p, PULL)));
         releases.push(release);
     });
     document.querySelectorAll('.portfolio-filter').forEach(btn => btn.addEventListener('click', () => releases.forEach(r => r())));
+})();
+
+/** PORTFOLIO CARDS: the whole card opens the project, not only its text link (which stays the keyboard way in) */
+(function init_portfolio_click() {
+    document.querySelectorAll('#portfolio .grid-box').forEach(card => card.addEventListener('click', e => {
+        if (!e.target.closest('button'))
+            card.querySelector('.project-more').click();
+    }));
 })();
 
 /** SKILLS CONTAINER: only the spotlight, it is too big to be pulled */
@@ -638,6 +674,267 @@ function pull_towards_pointer(card, max, draw) {
     spotlight(card);
     if (motion_ok)
         pull_towards_pointer(card, PULL, p => card.style.setProperty('--card-t', offset(p, PULL)));
+})();
+
+/**
+ * PROJECT WINDOWS: while there is more text to scroll, the bottom of it fades (the .more class, see "The windows" in
+ * style.css), which also tells that what is under it, such as the technologies, is still to be seen.
+ */
+(function init_modal_fade() {
+    document.querySelectorAll('.modal-dialog-scrollable .modal-body').forEach(body => {
+        const update = () => body.classList.toggle('more', body.scrollTop + body.clientHeight < body.scrollHeight - 2);
+        body.addEventListener('scroll', update, { passive: true });
+        body.closest('.modal').addEventListener('shown.bs.modal', update);
+        window.addEventListener('resize', update);
+    });
+})();
+
+/**
+ * PROJECT WINDOWS (the modals of the portfolio):
+ * - The open project is in the URL (#project_id): its link can be copied, and the back button closes it instead of
+ *   leaving the page. Opening adds a history entry; closing with the button or by clicking outside goes back to it.
+ * - The markup has no Bootstrap "fade", so they open and close at once and are animated here: the window grows from
+ *   the card that was clicked (a clip the size of the card, moved onto it, that opens up to the whole window) and
+ *   shrinks back into it, with the backdrop fading along. Without a card (link, back button) it just fades.
+ * - Previous and next project, in the order of the current filter: in the footer on phones (the window is full
+ *   screen there) and, on desktop, one pair next to the windows at a fixed height that is inside every one of them.
+ */
+const project_windows = (function init_project_windows() {
+    const MOVE = 520, MOVE_EASE = 'cubic-bezier(0.55, 0, 0.2, 1)',   // slow at both ends: it is also played backwards
+          FADE = 220,
+          NAV_SLIDE = 28,          // how far the content comes in from the side when going to another project
+          SIDE_W = 44, GAP = 14,   // desktop chevrons: width, and distance to the window
+          SIDE_Y_MAX = 340,        // their top: 40% of the viewport, but inside the shortest window (about 620px, top-aligned)
+          projects = Array.from(document.querySelectorAll('.modal[id^="portfolio-details-"]')),
+          project_of = modal => modal.id.replace('portfolio-details-', ''),
+          open_project = () => document.querySelector('.modal[id^="portfolio-details-"].show'),
+          content_of = modal => modal.querySelector('.modal-content'),
+          card_of = modal => document.querySelector(`.project-more[data-bs-target="#${modal.id}"]`).closest('.grid-box'),
+          on_screen = card => { const r = card.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
+    let origin_card = null,          // the card that was clicked to open the window
+        opening_from_url = false,    // the page was loaded with the project in the hash: that entry is already there
+        closing_from_history = false,
+        navigating = false,          // going to the previous or next project: the entry is replaced, not added
+        nav_dir = 1,
+        last_pointer = false,        // the last input was a mouse or touch press, not a key
+        opened_by_pointer = false,   // the window was opened with the mouse or a touch, not with the keyboard
+        closing = false,             // our closing animation is running
+        closing_done = false;        // ... and has finished: now Bootstrap can hide the window
+
+    // In the capture phase of the window: Bootstrap opens the window in the capture phase of the document
+    window.addEventListener('click', e => {
+        const btn = e.target.closest && e.target.closest('.project-more');
+        if (btn) {
+            origin_card = btn.closest('.grid-box');
+            opened_by_pointer = last_pointer;
+        }
+    }, true);
+    // The card forwards its clicks to the button with a script, so the click itself does not tell how it started
+    window.addEventListener('pointerdown', () => last_pointer = true, true);
+    window.addEventListener('keydown', () => last_pointer = false, true);
+
+    /**
+     * Frames of the window: it starts as its picture covering the card (same size and place, so when both show the
+     * same picture they match), and grows from the centre of that picture to the whole window. The window is
+     * clipped to the card's shape and scaled down around the picture's centre; the rest of it is revealed as it grows.
+     */
+    function window_frames(content, card) {
+        const m = content.getBoundingClientRect(), c = card.getBoundingClientRect(),
+              media = content.querySelector('.media-container'),
+              pic = media.querySelector('img') || media,
+              mr = media.getBoundingClientRect(), pr = pic.getBoundingClientRect(),
+              loaded = pr.width > 0 && pr.height > 0,        // a picture still on its way has no size: its frame is used
+              w = loaded ? Math.min(pr.width, mr.width) : mr.width, h = loaded ? Math.min(pr.height, mr.height) : mr.height,   // what is visible of it
+              k = Math.max(c.width / w, c.height / h),                               // it covers the card, like the card's own picture
+              cx = mr.left + mr.width / 2, cy = mr.top + mr.height / 2,
+              ox = cx - m.left, oy = cy - m.top,                                      // the centre, inside the window
+              half_w = c.width / k / 2, half_h = c.height / k / 2,
+              radius = parseFloat(getComputedStyle(card).borderTopLeftRadius) / k,
+              origin = `${ox}px ${oy}px`;
+        return [
+            { clipPath: `inset(${oy - half_h}px ${m.width - ox - half_w}px ${m.height - oy - half_h}px ${ox - half_w}px round ${radius}px)`,
+              transform: `translate(${c.left + c.width / 2 - cx}px, ${c.top + c.height / 2 - cy}px) scale(${k})`,
+              transformOrigin: origin, opacity: 0 },
+            { opacity: 1, offset: 0.12 },
+            { clipPath: `inset(0px round ${getComputedStyle(content).borderTopLeftRadius})`, transform: 'none',
+              transformOrigin: origin, opacity: 1 }
+        ];
+    }
+
+    /** Previous (-1) and next (1) project: the ids of their windows */
+    function neighbours(modal) {
+        const iso = $('#portfolio .grid').data('isotope'),
+              items = iso ? iso.filteredItems.map(item => item.element) : Array.from(document.querySelectorAll('#portfolio .grid-item'));
+        let ids = items.map(el => el.querySelector('.project-more').dataset.bsTarget.slice(1));
+        if (!ids.includes(modal.id))    // opened from a link, with another filter on
+            ids = projects.map(m => m.id);
+        const i = ids.indexOf(modal.id);
+        return { '-1': ids[i - 1], '1': ids[i + 1] };
+    }
+    function go_to(from, id, dir) {
+        navigating = true;
+        nav_dir = dir;
+        $(from).modal('hide');
+        $(document.getElementById(id)).modal('show');
+        navigating = false;
+    }
+    function step(modal, dir) {
+        const id = neighbours(modal)[dir];
+        if (id && !closing)
+            go_to(modal, id, dir);
+    }
+    function nav_button(className, dir, icon, from) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = className;
+        btn.dataset.dir = dir;
+        btn.innerHTML = icon;
+        btn.addEventListener('click', () => step(from(), dir));
+        return btn;
+    }
+    const svg = (w, h, stroke, path) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" stroke="currentColor" ` +
+          `stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+
+    // Footer: the chevrons at both ends and the action, if there is one, in the middle (without it the footer
+    // is only shown on phones, see "Project windows" in style.css)
+    projects.forEach(modal => {
+        let footer = modal.querySelector('.modal-footer');
+        if (!footer) {
+            footer = document.createElement('div');
+            footer.className = 'modal-footer nav-only';
+            content_of(modal).appendChild(footer);
+        }
+        footer.classList.add('project-footer');
+        footer.prepend(nav_button('project-nav project-nav-foot', -1, svg(20, 20, 2, 'M12.5 4 6.5 10l6 6'), () => modal));
+        footer.append(nav_button('project-nav project-nav-foot', 1, svg(20, 20, 2, 'M7.5 4l6 6-6 6'), () => modal));
+    });
+    // Desktop: one pair for all the windows. They are next to the windows, which Bootstrap moves out of the body:
+    // inside it they would be under them
+    const side_nav = [
+        nav_button('project-nav-side', -1, svg(18, 36, 1.5, 'M13 4 5 18l8 14'), open_project),
+        nav_button('project-nav-side', 1, svg(18, 36, 1.5, 'M5 4l8 14-8 14'), open_project)
+    ];
+    side_nav.forEach(btn => document.documentElement.appendChild(btn));
+    const place_side = () => {
+        const modal = open_project();
+        if (!modal)
+            return;
+        const content = content_of(modal), dialog = modal.querySelector('.modal-dialog').getBoundingClientRect(),
+              left = dialog.left + content.offsetLeft, right = left + content.offsetWidth;
+        side_nav.forEach(btn => {
+            btn.style.top = Math.min(innerHeight * 0.4, SIDE_Y_MAX) + 'px';
+            btn.style.left = (btn.dataset.dir < 0 ? left - GAP - SIDE_W : right + GAP) + 'px';
+        });
+    };
+    const show_side = on => side_nav.forEach(btn => btn.classList.toggle('on', on));
+    window.addEventListener('resize', place_side);
+    window.addEventListener('keydown', e => {
+        const modal = open_project();
+        if (modal && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+            e.preventDefault();
+            step(modal, e.key === 'ArrowLeft' ? -1 : 1);
+        }
+    });
+
+    $(projects).on('show.bs.modal', function() {
+        const hash = '#' + project_of(this), state = { project: project_of(this) };
+        if (window.location.hash !== hash) {
+            if (opening_from_url || navigating)
+                history.replaceState(state, '', hash);
+            else
+                history.pushState(state, '', hash);
+        }
+        const next = neighbours(this), strings = translations[curr_lang()];
+        [...this.querySelectorAll('.project-nav'), ...side_nav].forEach(btn => {
+            btn.disabled = !next[btn.dataset.dir];
+            btn.setAttribute('aria-label', btn.dataset.dir < 0 ? strings.previous_project : strings.next_project);
+        });
+    });
+    $(projects).on('shown.bs.modal', function() {
+        const card = origin_card, content = content_of(this),
+              from_card = !navigating && card && motion_ok && on_screen(card);
+        origin_card = null;
+        place_side();               // before the animation moves the window
+        if (navigating) {
+            [...content.children].filter(el => !el.classList.contains('modal-footer')).forEach(el =>
+                el.animate([{ opacity: 0, transform: `translateX(${nav_dir * NAV_SLIDE}px)` }, { opacity: 1, transform: 'none' }],
+                           { duration: 300, easing: MOVE_EASE }));
+        } else if (motion_ok) {
+            const backdrop = document.querySelector('.modal-backdrop');
+            if (backdrop) {
+                backdrop.getAnimations().forEach(a => a.cancel());   // Bootstrap reuses the element: no leftovers
+                backdrop.animate([{ opacity: 0 }, { opacity: 0.5 }], { duration: MOVE, easing: 'ease-in-out' });
+            }
+            const opening = from_card
+                ? content.animate(window_frames(content, card), { duration: MOVE, easing: MOVE_EASE })
+                : content.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE });
+            // the chevrons appear when the window is in its place
+            opening.finished.then(() => {
+                if (this.classList.contains('show') && !closing)
+                    show_side(true);
+            }, () => {});
+            return;
+        }
+        show_side(true);
+    });
+    $(projects).on('hide.bs.modal', function(e) {
+        if (closing_done || navigating || !motion_ok)
+            return;
+        e.preventDefault();         // the window stays until its closing animation ends
+        if (closing)
+            return;
+        closing = true;
+        show_side(false);
+        const card = card_of(this), content = content_of(this),
+              to_card = on_screen(card), duration = to_card ? MOVE : FADE,
+              backdrop = document.querySelector('.modal-backdrop'),
+              fading = backdrop && backdrop.animate([{ opacity: 0.5 }, { opacity: 0 }], { duration, easing: 'ease-in-out', fill: 'forwards' });
+        (to_card
+            ? content.animate(window_frames(content, card), { duration, easing: MOVE_EASE, direction: 'reverse', fill: 'forwards' })
+            : content.animate([{ opacity: 1 }, { opacity: 0 }], { duration, fill: 'forwards' })
+        ).onfinish = () => {
+            closing_done = true;
+            $(this).modal('hide');
+            closing_done = closing = false;
+            if (fading)
+                fading.cancel();    // Bootstrap reuses the backdrop element: it must not stay at opacity 0
+        };
+    });
+    $(projects).on('hidden.bs.modal', function() {
+        content_of(this).getAnimations().forEach(a => a.cancel());
+        if (navigating)
+            return;
+        // Bootstrap gives the focus back to the button that opened the window; after the mouse it would only
+        // leave the card looking hovered (a keyboard user keeps their place)
+        if (opened_by_pointer)
+            setTimeout(() => document.activeElement.closest('.grid-box') && document.activeElement.blur());
+        show_side(false);
+        if (closing_from_history)
+            closing_from_history = false;
+        else if (history.state && history.state.project === project_of(this))
+            history.back();
+        else if (window.location.hash === '#' + project_of(this))
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+    });
+    window.addEventListener('popstate', () => {
+        const id = history.state && history.state.project,
+              open = open_project();
+        if (open && (!id || project_of(open) !== id)) {
+            closing_from_history = true;
+            $(open).modal('hide');
+        }
+        const target = id && document.getElementById('portfolio-details-' + id);
+        if (target && target !== open)
+            $(target).modal('show');
+    });
+
+    return {
+        open_from_url(modal) {
+            opening_from_url = true;
+            $(modal).modal('show');
+            opening_from_url = false;
+        }
+    };
 })();
 
 /**

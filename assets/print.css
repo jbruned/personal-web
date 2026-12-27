@@ -7,7 +7,7 @@
  *    Page 1: header, intro, Education and Experience timelines.
  *    Page 2: Portfolio (featured projects), Skills and Languages & Certifications.
  */
-header, .btn-upper, .filter {
+header, .btn-upper, .filter, .project-nav-side {
     display: none !important;
     transition: unset !important;
 }
@@ -523,7 +523,8 @@ body:has(#about) .timeline .timeline-box h4 {
 body:has(#about) .timeline .timeline-box h4:before {
     content: "· ";
 }
-body:has(#about) .timeline .timeline-box .timeline-box-inner > :last-child,
+/* (the internship paragraph holds a project link, which is not printed: it has always been followed by its margin) */
+body:has(#about) .timeline .timeline-box .timeline-box-inner > :last-child:not(:has(.project-link)),
 body:has(#about) .timeline .timeline-box .timeline-box-inner > ul:last-child {
     margin-bottom: 0 !important;
 }
