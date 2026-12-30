@@ -2121,6 +2121,68 @@ header {
     height: 100%;
 }
 /*
+ * A picture or a video that does not arrive: the spinner goes, the broken picture is hidden and a message with a round
+ * button to try again takes its place (script.js, start_loading)
+ */
+.media-error {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px;
+    text-align: center;
+    font: 14px/1.4 "Open Sans", sans-serif;
+    color: #5c6370;
+    background: #f3f4f6;
+}
+.media-failed > .media-error {
+    display: flex;
+}
+.media-failed {
+    background-image: none !important;
+}
+.media-failed > img, .media-failed > iframe {
+    visibility: hidden;
+}
+.media-retry {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.2);
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.media-retry:hover,
+.media-retry:focus-visible {
+    transform: rotate(-30deg) scale(1.06);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.media-retry svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: #ff9801;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.portfolio-figure .media-error span:not(.visually-hidden) {
+    display: none;   /* only the button, the cards are small */
+}
+.portfolio-figure.media-failed {
+    background-color: #f3f4f6;
+}
+
+/*
  * The envelope of the contact section: one click turns it into the address, which is the link that writes the email
  * (the same reveal as the one of the about card, so the address is not in the page until then)
  */

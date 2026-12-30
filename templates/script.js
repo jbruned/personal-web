@@ -366,21 +366,114 @@ $(window).on("load", function() {
     callbackActiveFilter = setActiveFilter;
 
     // Modal fix and lazy load media on modal show
+    /**
+     * Loads a picture or a video (data-lazy-src): it fades in over the spinner of its container when it is ready, and
+     * if it does not arrive (an error, or an iframe that does not load in 20 s) the container shows an error with a
+     * button to try again. Returns a promise that resolves when it has loaded or failed.
+     */
+    const MEDIA_TIMEOUT = 20000;
+    function media_strings() {
+        const t = translations[curr_lang()] || {}, es = translations.es || {};
+        return { error: t.media_error || es.media_error, retry: t.media_retry || es.media_retry };
+    }
+    function show_media_error(box, retry) {
+        let err = box.querySelector(':scope > .media-error');
+        if (!err) {
+            err = document.createElement('div');
+            err.className = 'media-error';
+            err.setAttribute('role', 'alert');
+            err.innerHTML = '<span data-string="media_error"></span><button type="button" class="media-retry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg><span class="visually-hidden" data-string="media_retry"></span></button>';
+            box.appendChild(err);
+        }
+        const text = media_strings();
+        err.querySelector('[data-string="media_error"]').textContent = text.error;
+        err.querySelector('[data-string="media_retry"]').textContent = text.retry;
+        err.querySelector('button').onclick = retry;
+        box.classList.add('media-failed');
+    }
+    function start_loading(elem) {
+        const box = elem.closest('.media-container, .portfolio-figure') || elem.parentElement;
+        return new Promise(resolve => {
+            let timer = 0;
+            const settle = ok => {
+                clearTimeout(timer);
+                if (ok) {
+                    box.classList.remove('media-failed');   // (a video that came in after the time was up)
+                    elem.classList.add('loaded');
+                } else {
+                    show_media_error(box, () => { box.classList.remove('media-failed'); start_loading(elem); });
+                    elem.removeAttribute('src');   // no broken picture on top of the message
+                }
+                resolve(ok);
+            };
+            box.classList.remove('media-failed');
+            elem.classList.remove('loaded');
+            if (elem.tagName === 'IMG') {
+                elem.addEventListener('error', () => settle(false), { once: true });
+                elem.src = elem.dataset.src;
+                // (decoded first, so that it fades in whole; the error is reported by the event above)
+                if (elem.decode)
+                    elem.decode().then(() => settle(true), () => {});
+                else
+                    elem.addEventListener('load', () => settle(true), { once: true });
+            } else {
+                elem.addEventListener('load', () => settle(true), { once: true });
+                timer = setTimeout(() => settle(false), MEDIA_TIMEOUT);
+                elem.src = elem.dataset.src;
+            }
+        });
+    }
     function lazy_load(elem) {
         if (elem.getAttribute('data-lazy-src') == null)
-            return;
+            return Promise.resolve(true);
+        let src = elem.getAttribute('data-lazy-src');
+        if (src.indexOf('youtube') > -1)    // to pause the video when the window closes (the API is asked by message)
+            src += (src.indexOf('?') > -1 ? '&' : '?') + 'enablejsapi=1';
         if (DEBUG)
-            console.log("Lazy loading " + elem.getAttribute('data-lazy-src'));
-        elem.src = elem.getAttribute('data-lazy-src');
+            console.log("Lazy loading " + src);
+        elem.dataset.src = src;
         elem.removeAttribute('data-lazy-src');
-        // A picture or video of a project window fades in over the spinner when it is ready (decoded, for the
-        // pictures), instead of popping in whenever it arrives
-        const reveal = () => elem.classList.add('loaded');
-        if (elem.tagName === 'IMG')
-            (elem.decode ? elem.decode() : Promise.reject()).then(reveal, reveal);
-        else
-            elem.addEventListener('load', reveal, { once: true });
+        return start_loading(elem);
     }
+    // Once the page is ready and the browser is idle, the pictures of the project windows are fetched, one at a time and
+    // in the background, so that they are there when a window opens. The videos (an iframe each, a whole player) are
+    // only started when the pointer or a finger goes to their card, and then they are ready before the click arrives.
+    (function preload_media() {
+        const connection = navigator.connection || {};
+        if (connection.saveData || /(^|-)2g$/.test(connection.effectiveType || ''))
+            return;
+        const idle = window.requestIdleCallback || (fn => setTimeout(fn, 400));
+        const queue = Array.from(document.querySelectorAll('.modal img[data-lazy-src]'));
+        // after the pictures, the first video: its player (scripts and styles) goes to the cache, which all the others share
+        const first_player = document.querySelector('.modal iframe[data-lazy-src]');
+        const next = () => {
+            const elem = queue.shift();
+            if (elem)
+                idle(() => lazy_load(elem).then(next));
+            else if (first_player)
+                idle(() => lazy_load(first_player));
+        };
+        setTimeout(next, 1500);
+        const player_of = card => {
+            const button = card.querySelector('.project-more'),
+                  modal = button && document.querySelector(button.getAttribute('data-bs-target'));
+            return modal && modal.querySelector('iframe[data-lazy-src]');
+        };
+        let hover_timer = 0;
+        document.querySelectorAll('#portfolio .grid-box').forEach(card => {
+            const warm = () => {
+                clearTimeout(hover_timer);
+                hover_timer = setTimeout(() => { const frame = player_of(card); if (frame) lazy_load(frame); }, 150);
+            };
+            ['pointerenter', 'focusin', 'touchstart'].forEach(type => card.addEventListener(type, warm, { passive: true }));
+            card.addEventListener('pointerleave', () => clearTimeout(hover_timer));
+        });
+        // and the connection to YouTube, which is the slow part of the first one
+        const link = document.createElement('link');
+        link.rel = 'preconnect';
+        link.href = 'https://www.youtube-nocookie.com';
+        document.head.appendChild(link);
+    })();
     function has_parent_with_tag(elem, tag) {
         if (elem == null)
             return false;
@@ -392,13 +485,6 @@ $(window).on("load", function() {
         if (has_parent_with_tag(this, 'body'))
             $(this).insertAfter($('body'));
         $(this).find('[data-lazy-src]').each(function() {
-            // Add ?enablejsapi=1 to YouTube videos to enable API
-            if (this.getAttribute('data-lazy-src').indexOf('youtube') > -1) {
-                if (this.getAttribute('data-lazy-src').indexOf('?') > -1)
-                    this.setAttribute('data-lazy-src', this.getAttribute('data-lazy-src') + '&enablejsapi=1');
-                else
-                    this.setAttribute('data-lazy-src', this.getAttribute('data-lazy-src') + '?enablejsapi=1');
-            }
             if (this.tagName !== 'IFRAME')    // the videos wait for the window to be in place (below): they make it lag
                 lazy_load(this);
         });
