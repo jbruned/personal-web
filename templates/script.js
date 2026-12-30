@@ -843,6 +843,79 @@ function pull_towards_pointer(card, max, draw) {
 })();
 
 /**
+ * NUMBERS ("In numbers"): when the block is mostly on screen the columns fade up and each number counts from 0 like
+ * an odometer, all at the same time. Every digit is a column of 0-9 and the number runs through every value (the last
+ * digit through 0, 1, 2..., the others roll over as the ones to their right wrap from 9 to 0, and the decimals
+ * through every tenth). The value and the suffix (M+, +) are read from the text in the HTML, which is also what
+ * shows without script or with reduced motion.
+ */
+(function init_numbers() {
+    const box = document.getElementById('numeros'), list = box && box.querySelector('ul');
+    if (!list || !motion_ok || !window.IntersectionObserver)
+        return;
+    const FADE = 220, DURATION = 2200,
+          ease = t => 1 - Math.pow(1 - t, 5);   // fast at the start, landing softly
+    const items = Array.from(list.children);
+    const counters = items.map(li => {
+        const el = li.querySelector('.num'), text = el.textContent.trim(), m = /^(\d+)(?:\.(\d+))?(.*)$/.exec(text);
+        if (!m)
+            return null;
+        const decimals = m[2] ? m[2].length : 0, digits = m[1] + (m[2] || ''), target = parseInt(digits, 10);
+        el.textContent = '';
+        const roll = document.createElement('span'), columns = [];
+        roll.className = 'roll';
+        for (let k = digits.length - 1; k >= 0; k--) {
+            const hold = document.createElement('span'), col = document.createElement('span');
+            hold.className = 'hold';
+            col.className = 'col';
+            for (let d = 0; d <= 10; d++)     // a second 0 at the end, for the roll from 9 to 0
+                col.appendChild(Object.assign(document.createElement('span'), { textContent: d % 10 }));
+            hold.appendChild(col);
+            roll.appendChild(hold);
+            columns[k] = { hold, col };
+            if (decimals && k === decimals)
+                roll.appendChild(Object.assign(document.createElement('span'), { className: 'fix', textContent: '.' }));
+        }
+        if (m[3])
+            roll.appendChild(Object.assign(document.createElement('span'), { className: 'fix', textContent: m[3] }));
+        el.appendChild(roll);
+        roll.setAttribute('aria-hidden', 'true');      // what a screen reader gets is the number itself
+        el.appendChild(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: text }));
+        const draw = value => columns.forEach((c, k) => {
+            const p = Math.pow(10, k),
+                  pos = k === 0 ? value % 10 : (Math.floor(value / p) % 10) + Math.max(0, ((value % p) / p - 0.9) / 0.1);
+            c.col.style.transform = `translateY(${-pos}em)`;
+            // no leading zeros: a new leading digit fades in as it rolls in
+            c.hold.style.opacity = k > decimals ? Math.max(0, Math.min(1, (value / p - 0.9) / 0.1)) : 1;
+        });
+        draw(0);
+        return { draw, target };
+    });
+    box.classList.add('fx');
+    new IntersectionObserver((entries, observer) => {
+        if (!entries.some(e => e.isIntersecting))
+            return;
+        observer.disconnect();
+        items.forEach((li, i) => {
+            li.classList.add('on');
+            const c = counters[i];
+            if (!c)
+                return;
+            const t0 = performance.now() + FADE;
+            const step = now => {
+                const t = Math.max(0, Math.min(1, (now - t0) / DURATION));
+                c.draw(c.target * ease(t));
+                if (t < 1)
+                    requestAnimationFrame(step);
+                else
+                    c.draw(c.target);
+            };
+            requestAnimationFrame(step);
+        });
+    }, { threshold: 0.6 }).observe(list);
+})();
+
+/**
  * PROJECT WINDOWS: while there is more text to scroll, the bottom of it fades (the .more class, see "The windows" in
  * style.css), which also tells that what is under it, such as the technologies, is still to be seen.
  */

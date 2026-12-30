@@ -233,6 +233,9 @@ body:has(#about) #estudios > #certificaciones {
 body:has(#about) #skills {
     order: 5;
 }
+body:has(#about) #numeros {
+    display: none !important;
+}
 body:has(#about) #certificaciones {
     order: 6;
 }
