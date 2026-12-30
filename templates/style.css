@@ -28,6 +28,8 @@ main {
     z-index: 2;
     position: relative;
     overflow-x: hidden;
+    /* clip does not make main a scroll container: what is still sliding in at the bottom would give it a scroll bar */
+    overflow-x: clip;
 }
 .container {
     width: 100%;
@@ -46,7 +48,7 @@ section {
     padding: 60px 0 0;
 }
 section:last-child {
-    margin-bottom: 280px;
+    margin-bottom: 100px;
 }
 .section-box {
     border-radius: 10px;
@@ -70,8 +72,6 @@ section h2 {
     /* Fix bug when printing */
     print-color-adjust: exact;
     -webkit-print-color-adjust:exact;
-    filter: opacity(1);
-    -webkit-filter:opacity(1);
 }
 .timeline-box p, .timeline-box ul {
     margin-bottom: 15px !important;
@@ -500,7 +500,7 @@ textarea {
     bottom: 66px;
     right: 55px;
     position: fixed;
-    opacity: 0.75;
+    opacity: 0.85;
     transition: all 0.2s ease-out !important;
 }
 .hidden-right {
@@ -797,9 +797,11 @@ header {
     width: 100%;
     display: block;
 }
-/* The photo and the eye layers cannot be dragged or selected */
+/* The photo and the eye layers cannot be dragged or selected, nor saved with a long press on a phone (iOS; the
+   menu of Android is stopped in script.js) */
 #about .about-photo img {
     -webkit-user-drag: none;
+    -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
 }
@@ -938,8 +940,8 @@ header {
     #blog > .section-box {
         box-shadow: var(--card-shadow);
         --spot-size: 480px;
-        --spot-strong: 0.14;
-        --spot-weak: 0.055;
+        --spot-strong: 0.1;
+        --spot-weak: 0.04;
     }
     .timeline-box-inner,
     #portfolio .grid-box,
@@ -986,9 +988,36 @@ header {
     .timeline-box-inner .arrow::after {
         pointer-events: none;
         background: radial-gradient(var(--spot-size, 360px) circle at var(--mx, 50%) var(--my, 50%),
-                    rgba(255, 152, 1, var(--spot-strong, 0.085)), rgba(255, 152, 1, var(--spot-weak, 0.03)) 45%, transparent 72%);
+                    rgba(255, 152, 1, var(--spot-strong, 0.06)), rgba(255, 152, 1, var(--spot-weak, 0.02)) 45%, transparent 72%);
         opacity: var(--spot, 0);
         transition: opacity 0.35s ease;
+    }
+    /* A click or tap: the card dips and springs back, and a soft disc of colour spreads from the point while it fades
+       (script.js, press_and_wash) */
+    .card-pressed {
+        animation: press 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+    }
+    @keyframes press {
+        25% { scale: 0.99; }
+    }
+    .wash-layer {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        overflow: hidden;
+        border-radius: inherit;
+        pointer-events: none;
+    }
+    .wash {
+        position: absolute;
+        border-radius: 50%;
+        translate: -50% -50%;
+        background: radial-gradient(circle, rgba(255, 152, 1, 0.22), rgba(255, 152, 1, 0.12) 45%, rgba(255, 152, 1, 0) 70%);
+        animation: wash-spread 0.9s cubic-bezier(0.15, 0.55, 0.3, 1) forwards;
+    }
+    @keyframes wash-spread {
+        from { scale: 0; opacity: 1; }
+        to { scale: 1; opacity: 0; }
     }
 }
 /*
@@ -1010,12 +1039,11 @@ header {
         font-weight: 700;
         letter-spacing: 0.02em;
         vertical-align: 1px;
-        transition: background-color 0.2s ease, transform 0.2s ease;
+        transition: background-color 0.2s ease;
     }
     .project-link:hover,
     .project-link:focus-visible {
         background-color: rgba(255, 152, 1, 0.28);
-        transform: translateY(-1px);
     }
     .project-link:focus-visible {
         outline: 2px solid #ff9801;
@@ -1157,15 +1185,15 @@ header {
         text-decoration-thickness: 2px;
         text-underline-offset: 4px;
     }
-    /* Down arrow: filled button with a soft shadow that only falls below it */
-    #about .section-btn {
+    /* Down arrow (and, flipped, the up one of the round button): filled button with a soft shadow that only falls below it */
+    .chevron-btn {
         z-index: 2;
         border-color: transparent;
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 8px 14px -8px rgba(190, 95, 0, 0.7);
         transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
     }
-    #about .section-btn:hover,
-    #about .section-btn:focus-visible {
+    .chevron-btn:hover,
+    .chevron-btn:focus-visible {
         transform: translateY(-1px);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 12px 18px -8px rgba(190, 95, 0, 0.8);
     }
@@ -1175,22 +1203,22 @@ header {
      * button is hovered or focused: the first chevron drops, grows and opens up a bit, and a second, smaller, thinner
      * and fainter one unfolds from a flat line where the first one was and then keeps drifting down towards it.
      */
-    #about .section-btn {
+    .chevron-btn {
         --open: 0;
         --run: paused;
     }
-    #about .section-btn:focus-visible {
+    .chevron-btn:focus-visible {
         --open: 1;
         --run: running;
     }
     /* (on touch screens a tap leaves :hover stuck on, so there only the keyboard focus unfolds it) */
     @media (hover: hover) and (pointer: fine) {
-        #about .section-btn:hover {
+        .chevron-btn:hover {
             --open: 1;
             --run: running;
         }
     }
-    #about .section-btn .chevron {
+    .chevron-btn .chevron {
         --a: 45deg;
         --t: 3px;
         --y: 0px;
@@ -1200,12 +1228,12 @@ header {
         top: 50%;
         width: 0;
         height: 0;
-        margin-top: 4px;
+        margin-top: 3px;
         translate: 0 var(--y);
         scale: var(--s);
         transition: translate 0.2s ease, scale 0.2s ease, opacity 0.2s ease;
     }
-    #about .section-btn .chevron .arm {
+    .chevron-btn .chevron .arm {
         position: absolute;
         top: calc(var(--t) / -2);
         width: 9.9px;
@@ -1214,34 +1242,34 @@ header {
         background: #fff;
         transition: transform 0.32s cubic-bezier(0.3, 1.5, 0.5, 1), height 0.2s ease, top 0.2s ease;
     }
-    #about .section-btn .chevron .arm:first-child {
+    .chevron-btn .chevron .arm:first-child {
         right: calc(var(--t) / -2);
         transform-origin: calc(100% - var(--t) / 2) 50%;
         transform: rotate(var(--a));
     }
-    #about .section-btn .chevron .arm:last-child {
+    .chevron-btn .chevron .arm:last-child {
         left: calc(var(--t) / -2);
         transform-origin: calc(var(--t) / 2) 50%;
         transform: rotate(calc(var(--a) * -1));
     }
-    #about .section-btn .chevron-lead {
+    .chevron-btn .chevron-lead {
         --a: calc(45deg - var(--open) * 5deg);
         --y: calc(var(--open) * 2.3px);
         --s: calc(1 + var(--open) * 0.3);
     }
-    #about .section-btn .chevron-echo {
+    .chevron-btn .chevron-echo {
         --a: calc(var(--open) * 40deg);
         --t: 2px;
         --y: calc(var(--open) * -5.3px);
         --s: calc(1 - var(--open) * 0.2);
         opacity: calc(var(--open) * 0.42);
     }
-    #about .section-btn .chevron-echo .arm {
+    .chevron-btn .chevron-echo .arm {
         transition-delay: 0.04s;
     }
     /* While the button is hovered or focused the second chevron keeps drifting down towards the first one, and starts
        again. Paused (not removed) when the pointer leaves, so that it fades out where it is instead of jumping */
-    #about .section-btn .drift {
+    .chevron-btn .drift {
         position: absolute;
         left: 0;
         top: 0;
@@ -1263,12 +1291,18 @@ header {
         46% { opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.5); }
         60%, 100% { opacity: 0; }
     }
+    /* The button that goes back to the top is the same one, upside down (the drift goes up too) */
+    .chevron-flip {
+        position: absolute;
+        inset: 0;
+        rotate: 180deg;
+    }
     @media (prefers-reduced-motion: reduce) {
-        #about .section-btn .chevron,
-        #about .section-btn .chevron .arm {
+        .chevron-btn .chevron,
+        .chevron-btn .chevron .arm {
             transition: none;
         }
-        #about .section-btn .drift {
+        .chevron-btn .drift {
             animation: none;
         }
     }
@@ -2087,6 +2121,103 @@ header {
     height: 100%;
 }
 /*
+ * The envelope of the contact section: one click turns it into the address, which is the link that writes the email
+ * (the same reveal as the one of the about card, so the address is not in the page until then)
+ */
+@media screen {
+    #contact .h5.text-center {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 18px;
+    }
+    #contact .h5 i.h2 {
+        display: block;
+        line-height: 1;
+    }
+    /* The envelope (or the address) and the LinkedIn icon: the grey of the text, and both orange on hover */
+    #contact .h5 a {
+        color: inherit;
+        transition: color 0.2s ease;
+    }
+    #contact .h5 a:hover {
+        color: #ff9801;
+    }
+    /* More air above "Developed by" (the margin of the page's end is below, in section:last-child) */
+    #contact .mt-5.small {
+        margin-top: 4.5rem !important;
+    }
+    /* One click and the envelope fades into the address while the link grows (the LinkedIn icon moves away with it).
+       The middle of the link does not move when it grows (the link is centred together with the LinkedIn icon), so the
+       envelope stays where it is, and the address, centred too, is uncovered outwards from there. The width goes
+       ease-out in 480 ms, like the reveal of the about card (script.js, init_email_placeholder); the envelope and the
+       letters cross-fade in 300 ms. The address takes exactly its width (a grid column that goes from 0fr to 1fr), so
+       that the whole 480 ms can be seen. */
+    .contact-mail {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        cursor: pointer;
+        text-decoration: none;
+    }
+    .contact-mail > i {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        translate: -50% calc(-50% - 2.5px);   /* a bit above the middle: its glyph sits low in the box, next to the LinkedIn one */
+        transition: opacity 0.3s ease, scale 0.3s ease;
+    }
+    .contact-mail-text {
+        display: grid;
+        grid-template-columns: 0fr;
+        min-width: calc(3rem + 40px);   /* the envelope, plus the padding of the address (below) */
+        margin: 0 -20px;                /* which takes no room once the address is open */
+        opacity: 0;
+        transition: grid-template-columns 0.48s cubic-bezier(0.215, 0.61, 0.355, 1), opacity 0.3s ease 0.05s;
+    }
+    .contact-mail-inner {
+        min-width: 0;
+        padding: 0 20px;
+        overflow: hidden;
+        /* the letters fade out at the sides of the window while it is opening, instead of being cut off */
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+        mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+        display: flex;
+        justify-content: center;
+        white-space: nowrap;
+        font-size: 1.35rem;
+        font-weight: 600;
+        line-height: 1.5;
+        translate: 0 -3.5px;   /* the icons sit higher in their boxes than the letters do: this puts the middle of the letters at that of the stem of the LinkedIn "i" */
+    }
+    .contact-mail.revealed > i {
+        opacity: 0;
+        scale: 0.8;
+        pointer-events: none;
+    }
+    .contact-mail.revealed .contact-mail-text {
+        grid-template-columns: 1fr;
+        opacity: 1;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .contact-mail > i, .contact-mail-text {
+            transition: none;
+        }
+    }
+}
+
+/* The grids (portfolio, blog) change height when a filter is applied: the container follows the cards, so what is
+   below does not jump */
+.grid {
+    transition: height 0.4s ease;
+}
+
+/* What the menu links and the hash links scroll to: a bit of air above the heading, under the fixed menu */
+section[id] {
+    scroll-margin-top: 46px;
+}
+
+/*
  * The windows (the projects and the PDF one), in the style of the cards: same layout as always, with rounded corners
  * and a soft shadow, a round close button, hairline dividers, the technologies as chips and a pill for the button.
  */
@@ -2289,6 +2420,9 @@ a:hover {
     text-decoration: none; }
 a.mailto_link:hover {
     text-decoration: underline; }
+a.mailto_link:not([href]) {
+    cursor: pointer;   /* (not revealed yet) */
+}
 a:active {
     color: #d88200; }
 ins,

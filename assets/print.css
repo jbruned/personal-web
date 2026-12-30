@@ -154,15 +154,6 @@ body:has(#about) ::-moz-scrollbar {
     height: 0 !important;
 }
 
-/* The screen styles apply filter: opacity(1) to cards (a print workaround); it makes Chrome rasterize
-   their content in the PDF, so the text would not be selectable */
-body:has(#about) .grid-box,
-body:has(#about) .section-box,
-body:has(#about) .timeline-box-inner {
-    filter: none !important;
-    -webkit-filter: none !important;
-}
-
 /* Base */html:has(#about) {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;

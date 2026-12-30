@@ -1,17 +1,36 @@
+/** What the device can do: a mouse (hover and a fine pointer), and whether it is fine to move things around */
+const hover_pointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches,
+      motion_ok = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Tooltips are for the mouse: on a touch screen a tap would show one for a second, which tells nothing new */
+const tooltip_options = { trigger: hover_pointer ? 'hover focus' : 'manual' };
+
 /** EMAIL REVEAL */
 let email_placeholder = null;  // pill placeholder of the about card, see init_email_placeholder()
-function reveal_email(animate = true) {
-    translations['es']['email_addr'] = 'contacto';
-    translations['en']['email_addr'] = 'hi';
+const EMAIL_LOCAL = { es: 'contacto', en: 'hi' };   // what goes before the @, by language
+/** Reveals the address of one link (the others stay as they are), or of all of them (link = null, for printing) */
+function reveal_email(animate = true, link = null) {
+    const links = link ? [link] : Array.from(document.querySelectorAll('.mailto_link'));
+    links.forEach(l => l.dataset.revealed = '1');
     const show = () => translate(curr_lang());
-    if (email_placeholder && animate)
-        email_placeholder.reveal(translations[curr_lang()]['email_addr'], show);
-    else {
-        if (email_placeholder)
-            email_placeholder.finish();
-        show();
+    if (email_placeholder && links.includes(document.querySelector('#about .mailto_link'))) {
+        if (animate) {
+            email_placeholder.reveal(EMAIL_LOCAL[curr_lang()], show);
+            return;
+        }
+        email_placeholder.finish();
     }
+    show();
 }
+
+// The links that act as buttons (the address that is not revealed yet) are activated with Enter or Space too
+document.addEventListener('keydown', e => {
+    const link = e.target.closest && e.target.closest('.mailto_link[role="button"]');
+    if (link && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        link.click();
+    }
+});
 
 /** TRANSLATION **/
 import { EN, ES } from './strings.js?{{ hashes.strings|default("") }}';
@@ -47,32 +66,43 @@ function translate(lang = 'en') {
             string_name = elem_translate.getAttribute("data-string");
         if (!loaded_hardcoded_lang)
             translations[HTML_HARDCODED_LANG][string_name] = elem_translate.innerHTML;
-        if (strings[string_name] !== undefined)
+        if (string_name === 'email_addr') {     // each link shows its own: revealed or not
+            const owner = elem_translate.closest('.mailto_link'),
+                  revealed = owner ? owner.dataset.revealed === '1' : !!document.querySelector('.mailto_link[data-revealed="1"]');
+            elem_translate.innerHTML = revealed ? EMAIL_LOCAL[lang] : strings[string_name];
+        } else if (strings[string_name] !== undefined)
             elem_translate.innerHTML = strings[string_name];
         else if (DEBUG)
             console.log("Translation not found for " + string_name)
     }
-    const email_revealed = !strings['email_addr'].includes('*');
     document.querySelectorAll('.mailto_link').forEach(elem => {
+        const email_revealed = elem.dataset.revealed === '1';
+        elem.classList.toggle('revealed', email_revealed);   // the one of the contact section unfolds into the address
         if (email_revealed) {
+            elem.removeAttribute('role');
+            elem.removeAttribute('tabindex');
+            elem.removeAttribute('aria-label');
             if (!elem.hasAttribute('href')) {
                 setTimeout(() => {
-                    elem.href = 'mailto:' + strings['email_addr'] + '@jorgebruned.com';
+                    elem.href = 'mailto:' + EMAIL_LOCAL[lang] + '@jorgebruned.com';
                     elem.target = '_blank';
                     elem.onclick = null;
-                    const tooltip = bootstrap.Tooltip.getOrCreateInstance(elem);
+                    const tooltip = bootstrap.Tooltip.getOrCreateInstance(elem, tooltip_options);
                     tooltip.hide();
-                    elem.setAttribute('data-bs-original-title', 'Send me an email');
+                    elem.setAttribute('data-bs-original-title', strings['send_email']);
                 }, 50); // Delay 50ms
             } else {   
-                elem.href = 'mailto:' + strings['email_addr'] + '@jorgebruned.com';
+                elem.href = 'mailto:' + EMAIL_LOCAL[lang] + '@jorgebruned.com';
             }
         } else {
             elem.removeAttribute('href');
-            elem.onclick = reveal_email;
-            // Show pointer cursor
-            elem.style.cursor = 'pointer';
-            elem.title = 'Reveal email';
+            elem.onclick = () => reveal_email(true, elem);
+            if (elem.classList.contains('contact-mail')) {
+                elem.setAttribute('role', 'button');
+                elem.setAttribute('tabindex', '0');
+            }
+            elem.setAttribute('aria-label', strings['send_email']);
+            elem.title = strings['send_email'];
             elem.setAttribute('data-bs-toggle', 'tooltip');
             elem.setAttribute('data-bs-placement', 'bottom');
         }
@@ -207,9 +237,10 @@ function final_top(elem) {
     return top;
 }
 
-function is_visible (elem) {
+/** Whether an element is (partly) on screen, `margin` px above the bottom edge: it comes in once it is that far in */
+function is_visible (elem, margin = 0) {
     let scroll_top = $(window).scrollTop() - THRESHOLD_SCROLL_ANIMATIONS,
-        scroll_bottom = scroll_top + $(window).outerHeight(),
+        scroll_bottom = scroll_top + $(window).outerHeight() - margin,
         offset_top = final_top(elem),
         offset_bottom = scroll_top + Math.floor($(elem).outerHeight());
     return (scroll_bottom >= offset_top && scroll_top <= offset_bottom);
@@ -233,7 +264,10 @@ $(window).on("load", function() {
     const navbar = document.getElementsByClassName('navbar-top')[0];
     const btn_scroll_top = document.getElementById('btn-scroll-top');
 
-    function animate_on_scroll(animate_all = false) {
+    // What comes in while scrolling has to be a bit inside the screen; what is already there when the page opens
+    // (the heading and the first cards, even if only their top shows) comes in at once
+    const enter_margin = () => Math.min(120, Math.round(window.innerHeight * 0.14));
+    function animate_on_scroll(animate_all = false, margin = enter_margin()) {
         // Animate navbar and toggle scroll top button
         let scroll_top = $(window).scrollTop();
         if (navbar) {
@@ -257,20 +291,28 @@ $(window).on("load", function() {
         // is measured inside it)
         // data-animate-with="selector": it comes in together with another element (a header with its first card)
         const target = elem => elem.dataset.animateWith && document.querySelector(elem.dataset.animateWith) || elem;
-        animated.filter(elem => animate_all || is_visible(target(elem))).forEach(elem => $(elem).addClass('animated'));
+        animated.filter(elem => animate_all || is_visible(target(elem), margin)).forEach(elem => $(elem).addClass('animated'));
         animated = animated.filter(elem => !elem.classList.contains('animated'));
 
         // Animate knowledge bars
         know_bars.forEach((elem, i) => {
-            if (animate_all || is_visible(elem)) {
+            if (animate_all || is_visible(elem)) {   // (the bars fill as soon as they show, without the margin)
                 elem.style = 'width:' + elem.getAttribute('data-width');
             }
         });
         know_bars = know_bars.filter(elem => elem.style.width !== '0%');
     }
 
+    // The links to the top of the page (the name, the first item of the menu, the round button) scroll there instead
+    // of going to an anchor, so the address does not change
+    document.querySelectorAll('a[href="#"]').forEach(link => link.addEventListener('click', e => {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: motion_ok ? 'smooth' : 'auto' });
+        link.blur();
+    }));
+
     // Animate when the user scrolls
-    animate_on_scroll();
+    animate_on_scroll(false, 0);
     $(window).scroll(() => {
         animate_on_scroll();
     });
@@ -438,7 +480,7 @@ $(window).on("load", function() {
 
     // Initialize tooltips
     [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]')).map(function (tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl)
+        return new bootstrap.Tooltip(tooltipTriggerEl, tooltip_options)
     });
 
     // Lazy load images
@@ -490,10 +532,10 @@ $(window).on("load", function() {
  * blog's top card have in common. They all get an orange spotlight under the pointer and, all but the skills
  * container (too big for it), are pulled a little towards the pointer. The CSS does the drawing (see "Cards" in
  * style.css): these functions only set the variables it reads.
+ * On a touch screen the spotlight follows the finger while it is on the card, also while it scrolls the page (touch
+ * events go on during a scroll, pointer events are cancelled by it), and ends when it lets go. The pull is only for
+ * the mouse.
  */
-const hover_pointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches,
-      motion_ok = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /** Distance to the middle of a card -> [-1, 1], a bit flatter near the middle */
 const shape = (v, range) => {
     const c = Math.max(-1, Math.min(1, v / range));
@@ -504,9 +546,49 @@ const shape = (v, range) => {
 const offset = (p, max) => p[0] === 0 && p[1] === 0 ? 'none'
     : `${(p[0] * max[0]).toFixed(2)}px ${(p[1] * max[1]).toFixed(2)}px`;
 
+/**
+ * Calls move({clientX, clientY}) while the mouse moves over the card (or a finger is on it, if touch), and leave()
+ * when it goes. The finger has its own events because a scroll cancels the pointer events of a touch
+ */
+function on_pointer(card, move, leave, { touch = true } = {}) {
+    const mouse = fn => e => { if (e.pointerType !== 'touch') fn(e); };
+    card.addEventListener('pointermove', mouse(move));
+    card.addEventListener('pointerleave', mouse(leave));
+    if (!touch)
+        return;
+    ['touchstart', 'touchmove'].forEach(type => card.addEventListener(type, e => move(e.touches[0]), { passive: true }));
+    ['touchend', 'touchcancel'].forEach(type => card.addEventListener(type, leave, { passive: true }));
+}
+
+/** A click or tap: the card dips and springs back, and a soft wash of colour spreads from the point */
+function press_and_wash(card, e) {
+    const r = card.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top,
+          size = Math.min(2 * Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)), 320),   // up to the farthest corner
+          layer = document.createElement('span'), wave = document.createElement('span');
+    layer.className = 'wash-layer';
+    wave.className = 'wash';
+    wave.style.cssText = `left: ${x}px; top: ${y}px; width: ${size}px; height: ${size}px`;
+    layer.appendChild(wave);
+    card.appendChild(layer);
+    wave.addEventListener('animationend', () => layer.remove());
+    card.classList.remove('card-pressed');
+    void card.offsetWidth;   // so that a second click restarts the animation
+    card.classList.add('card-pressed');
+    const done = event => {   // (the animations of what is inside the card bubble up too: only its own counts)
+        if (event.target !== card)
+            return;
+        card.classList.remove('card-pressed');
+        card.removeEventListener('animationend', done);
+    };
+    card.addEventListener('animationend', done);
+}
+
 /** Tells the CSS where the pointer is in the card (--mx, --my) and whether it is over it (--spot) */
-function spotlight(card, also) {
-    card.addEventListener('pointermove', e => {
+/** `also(e)` is called with every move; `pulse` is the click animation, only for the cards that have little else going on */
+function spotlight(card, { also = null, pulse = true } = {}) {
+    if (pulse && motion_ok)
+        card.addEventListener('click', e => press_and_wash(card, e));
+    on_pointer(card, e => {
         const r = card.getBoundingClientRect();
         card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
         // painted inside the border, which the timeline cards have at the top
@@ -514,8 +596,7 @@ function spotlight(card, also) {
         card.style.setProperty('--spot', '1');
         if (also)
             also(e);
-    });
-    card.addEventListener('pointerleave', () => card.style.setProperty('--spot', '0'));
+    }, () => card.style.setProperty('--spot', '0'));
 }
 
 /** Moves a pair of numbers towards a target, a fraction of the remaining distance per frame, calling draw(value) on each */
@@ -546,13 +627,12 @@ function chaser(draw, ease = 0.11) {
  */
 function pull_towards_pointer(card, max, draw) {
     const pull = chaser(draw), release = () => pull.to([0, 0]);
-    card.addEventListener('pointermove', e => {
+    on_pointer(card, e => {
         // Measure the card where it would be without the pull, or it would chase the pointer it reacts to
         const r = card.getBoundingClientRect(), p = pull.value,
               cx = r.left + r.width / 2 - p[0] * max[0], cy = r.top + r.height / 2 - p[1] * max[1];
         pull.to([shape(e.clientX - cx, r.width / 2), shape(e.clientY - cy, r.height / 2)]);
-    });
-    card.addEventListener('pointerleave', release);
+    }, release, { touch: false });
     return { pull, release };
 }
 
@@ -565,12 +645,13 @@ function pull_towards_pointer(card, max, draw) {
           card = about && about.querySelector('.section-box'),
           fit = card && card.querySelector('.about-photo-fit'),
           eyes = card && card.querySelector('.about-eyes');
-    if (!card || !hover_pointer)
+    if (!card)
         return;
-    spotlight(card);
-    if (!fit || !eyes || !motion_ok)
+    // Like the drag on a computer, a long press on the photo (which opens the image menu on Android) does nothing
+    card.querySelector('.about-photo')?.addEventListener('contextmenu', e => { if (e.pointerType === 'touch') e.preventDefault(); });
+    spotlight(card, { pulse: false });   // the card already has the pull and the photo's parallax
+    if (!fit || !motion_ok)
         return;
-    about.classList.add('eyes-on');
     const CARD_PULL = [7, 5],      // max pull of the card towards the pointer (x, y), in px
           PHOTO_PARALLAX = [6, 4], // the photo: extra movement on top of the card's
           POWER = 5.5,             // eyes: max iris travel, in pixels of the original photo
@@ -580,6 +661,9 @@ function pull_towards_pointer(card, max, draw) {
         fit.style.setProperty('--photo-t', offset(p, PHOTO_PARALLAX));
         fit.style.setProperty('--photo-x', (p[0] * PHOTO_PARALLAX[0]).toFixed(2) + 'px');
     });
+    if (!eyes || !hover_pointer)
+        return;   // the eyes need a mouse (double-click, and a pointer that moves without pressing)
+    about.classList.add('eyes-on');
     // Both irises always get the same offset, so the gaze never crosses.
     // Looking up is kept tiny and looking down generous: it reads as natural.
     const gaze = chaser(g => {
@@ -609,21 +693,20 @@ function pull_towards_pointer(card, max, draw) {
 
 /** TIMELINE CARDS (education, experience): weaker than the about card's */
 (function init_timeline_cards() {
-    if (!hover_pointer)
-        return;
     const PULL = [4, 3],      // max pull towards the pointer (x, y), in px
           DATE_PARALLAX = 0;  // the date tab: extra movement on top of the card's, sideways only, in px (0 = off)
     document.querySelectorAll('.timeline-box-inner').forEach(card => {
         // The triangle that joins the card to the timeline sits outside the card, so it gets the pointer
         // relative to itself (--ax, --ay), for its own spotlight
         const arrow = card.querySelector('.arrow'), onLeft = !!card.closest('.timeline-box-left');
-        spotlight(card, e => {
+        const follow = e => {
             if (!arrow)
                 return;
             const a = arrow.getBoundingClientRect();
             card.style.setProperty('--ax', (e.clientX - a.left - (onLeft ? 0 : 2)) + 'px');
             card.style.setProperty('--ay', (e.clientY - a.top) + 'px');
-        });
+        };
+        spotlight(card, { also: follow });
         if (motion_ok)
             pull_towards_pointer(card, PULL, p => {
                 card.style.setProperty('--card-t', offset(p, PULL));
@@ -639,7 +722,7 @@ function pull_towards_pointer(card, max, draw) {
  * the layout moves under a pointer that has not moved, and no card must keep a pull that is no longer its.
  */
 (function init_portfolio_cards() {
-    if (!hover_pointer || !motion_ok)
+    if (!motion_ok)
         return;
     const PULL = [4, 3],   // max pull towards the pointer (x, y), in px
           releases = [];
@@ -661,19 +744,16 @@ function pull_towards_pointer(card, max, draw) {
 /** SKILLS CONTAINER: only the spotlight, it is too big to be pulled */
 (function init_skills_card() {
     const card = document.querySelector('#skills .section-box');
-    if (card && hover_pointer)
-        spotlight(card);
+    if (card)
+        spotlight(card, { pulse: false });
 })();
 
-/** BLOG TOP CARD: like the about card (without the photo) */
+/** BLOG TOP CARD: only the spotlight, it is a header and it stays where it is */
 (function init_blog_card() {
-    const card = document.querySelector('#blog > .section-box'),
-          PULL = [7, 5];   // max pull towards the pointer (x, y), in px
-    if (!card || !hover_pointer)
+    const card = document.querySelector('#blog > .section-box');
+    if (!card)
         return;
-    spotlight(card);
-    if (motion_ok)
-        pull_towards_pointer(card, PULL, p => card.style.setProperty('--card-t', offset(p, PULL)));
+    spotlight(card, { pulse: false });
 })();
 
 /**
@@ -1245,7 +1325,7 @@ let navbar_morph = change => change();
     // ---- Which item is active
     const entries = Array.from(list.querySelectorAll('.nav-link[href^="#"]')).map(a => {
         const id = a.getAttribute('href').slice(1);
-        return { link: a, target: id === 'top' ? null : document.getElementById(id) };
+        return { link: a, target: id === '' ? null : document.getElementById(id) };   // "#" is the top
     });
     if (!entries.some(e => e.target)) {
         place();
@@ -1387,14 +1467,7 @@ function init_email_placeholder() {
     holder.appendChild(pill);                    // after the link, so that the CSS can see when it is hovered
     link.classList.add('email-hidden');
     link.setAttribute('role', 'button');
-    link.setAttribute('aria-label', 'Reveal email');
     link.tabIndex = 0;
-    link.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            link.click();
-        }
-    });
     // The light sweeps across the pill while it is hovered (or has the focus). When that ends it fades out
     // quickly (the CSS does that with .leaving), and the sweep stops once it is gone
     let fade = 0;

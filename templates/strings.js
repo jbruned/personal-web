@@ -11,6 +11,7 @@ let ES = Object.assign({}, generated_strings.es, {
     print_alert: "A continuación se abrirá una versión en PDF optimizada para imprimir",
     previous_project: "Proyecto anterior",
     next_project: "Proyecto siguiente",
+    send_email: "Envíame un correo",
 }); // Most strings are hardcoded in the HTML code (TODO: use english as default instead)
 const EN = Object.assign({}, generated_strings.en, {
     description: 'I am Jorge Bruned, a Computer Scientist who is passionate about Artificial Intelligence and Software Development',
@@ -27,7 +28,7 @@ const EN = Object.assign({}, generated_strings.en, {
     years_old: 'years old',
     occupation: 'Occupation',
     email: 'Email',
-    email_addr: '******',  // 'contact',
+    email_addr: '******',  // shown until the address is revealed (the real one is EMAIL_LOCAL, in script.js)
     location_title: 'Location',
     cv: 'CV',
     source: 'Source code',
@@ -90,6 +91,8 @@ const EN = Object.assign({}, generated_strings.en, {
     dgt_hue: "Spain",
     project_info: "Project info",
     view_project: "View project",
+    send_email: 'Send me an email',
+    back_to_top: 'Back to top',
     previous_project: "Previous project",
     next_project: "Next project",
     m_jan: "January",

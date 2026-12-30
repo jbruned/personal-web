@@ -19,15 +19,15 @@
     <link rel="stylesheet" href="/assets/style.css?{{ hashes.style if hashes and hashes.style }}">
 </head>
 <body>
-    <header id="top">
+    <header>
         <div class="navbar navbar-expand-lg mibg navbar-dark navbar-top fixed-top" id="header">
             <div class="container px-4 animate-down">
-                <a class="navbar-brand" href="#top">Jorge Bruned</a>
+                <a class="navbar-brand" href="#">Jorge Bruned</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Abrir/cerrar menú"><span class="navbar-toggler-icon"></span></button>
                 <nav class="collapse navbar-collapse" id="navbar">
                     <ul class="navbar-nav ms-auto">
                         <li class="nav-item">
-                            <a class="nav-link active" href="#top">
+                            <a class="nav-link active" href="#">
                                 <i class="icon-user-outline top-only"></i>
                                 <span data-string="about_me">Sobre mí</span>
                                 <div class="nav-under"></div>
@@ -122,7 +122,7 @@
                             </ul>
                         </div>
                     </div>
-                    <a class="btn icon-btn section-btn mibg no-print" href="#btn-scroll" id="btn-scroll">
+                    <a class="btn icon-btn section-btn chevron-btn mibg no-print" href="#btn-scroll" id="btn-scroll">
                         <!-- two chevrons, each made of two arms: on hover the second one unfolds where the first one was and keeps drifting down -->
                         <span class="chevron chevron-lead"><span class="arm"></span><span class="arm"></span></span>
                         <span class="chevron chevron-echo"><span class="drift"><span class="arm"></span><span class="arm"></span></span></span>
@@ -483,8 +483,8 @@
                     <h2 class="section-title" data-string="contact_me">¡Contáctame!</h2>
                     <p class="txt-center subtitle" data-string="contact_brief">No dudes en ponerte en contacto conmigo a través de correo electrónico o LinkedIn.</p>
                     <div class="text-center h5 text-secondary">
-                        <a class="mailto_link" rel="noreferrer" target="_blank" style="color: inherit !important;" title="contacto@jorgebruned.com" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="h2 icon-mail-solid" title="Email" onmouseover="this.title=''"></i></a>
-                        <a href="https://www.linkedin.com/in/jorge-bruned-alam%C3%A1n-439a4762/" rel="noreferrer" target="_blank" style="color: inherit !important;" title="Jorge Bruned Alamán" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="h2 icon-linkedin" title="LinkedIn" onmouseover="this.title=''"></i></a>
+                        <a class="mailto_link contact-mail" rel="noreferrer" target="_blank" role="button" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="h2 icon-mail-solid" aria-hidden="true"></i><span class="contact-mail-text"><span class="contact-mail-inner"><span data-string="email_addr">******</span><span>@</span>jorgebruned.com</span></span></a>
+                        <a href="https://www.linkedin.com/in/jorge-bruned-alam%C3%A1n-439a4762/" rel="noreferrer" target="_blank" title="Jorge Bruned Alamán" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="h2 icon-linkedin" title="LinkedIn" onmouseover="this.title=''"></i></a>
                     </div>
                     <div class="text-center">
                         <p class="text-center txt-center subtitle only-print m-0"><span data-string="email_addr">******</span><small>@</small>jorgebruned.com</p>
@@ -496,7 +496,13 @@
                 </div>
             </section>
         </div>
-        <a class="btn hidden-right mibg icon-btn" href="#top" id="btn-scroll-top"><i class="icon-up"></i></a>
+        <a class="btn hidden-right mibg icon-btn chevron-btn" href="#" id="btn-scroll-top">
+            <span class="visually-hidden" data-string="back_to_top">Volver arriba</span>
+            <span class="chevron-flip">
+                <span class="chevron chevron-lead"><span class="arm"></span><span class="arm"></span></span>
+                <span class="chevron chevron-echo"><span class="drift"><span class="arm"></span><span class="arm"></span></span></span>
+            </span>
+        </a>
     </main>
 
     <!-- PRINT MODAL -->
