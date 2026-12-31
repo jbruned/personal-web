@@ -71,15 +71,11 @@
                     {% if tags|length > 1 %}
                     <div class="filter">
                         <div class="filter-inner">
-                            <div class="filter-btn-group">
-                                <button class="portfolio-filter" data-filter="*" data-string="blog_tag_all">Todo</button>
-                                {% for tag in tags %}
-                                <button class="portfolio-filter" data-filter=".{{ tag.id }}" data-string="blog_tag_{{ tag.id }}">{{ tag.name }}</button>
-                                {% endfor %}
-                            </div>
-                            <div class="filter-bar">
-                                <span id="portfolio-tag-indicator" class="filter-bar-line"></span>
-                            </div>
+                            <span id="portfolio-tag-indicator" class="filter-pill"></span>
+                            <button class="portfolio-filter" data-filter="*" data-string="blog_tag_all">Todo</button>
+                            {% for tag in tags %}
+                            <button class="portfolio-filter" data-filter=".{{ tag.id }}" data-string="blog_tag_{{ tag.id }}">{{ tag.name }}</button>
+                            {% endfor %}
                         </div>
                     </div>
                     {% endif %}

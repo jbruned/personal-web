@@ -344,6 +344,15 @@ $(window).on("load", function() {
             currActive.classList.remove("active");
         elem.classList.add("active");
     }
+    // The font arriving, another language...: the categories change size and the pill follows
+    if (window.ResizeObserver) {
+        const sizes = new ResizeObserver(() => {
+            const active = document.querySelector('.portfolio-filter.active');
+            if (active)
+                moveIndicator(active.offsetLeft, active.offsetWidth);
+        });
+        document.querySelectorAll('.portfolio-filter').forEach(btn => sizes.observe(btn));
+    }
     Array.prototype.slice.call(document.getElementsByClassName("portfolio-filter")).forEach(elem => {
         elem.onclick = () => { setActiveFilter(elem); }
     });
@@ -838,7 +847,12 @@ function pull_towards_pointer(card, max, draw) {
     const card = document.querySelector('#blog > .section-box');
     if (!card)
         return;
-    spotlight(card, { pulse: false });
+    // the category picker comes out of the bottom edge of the card: the spotlight goes on there (see style.css)
+    const picker = card.querySelector('.filter-inner');
+    spotlight(card, { pulse: false, also: picker && (e => {
+        picker.style.setProperty('--tab-x', (e.clientX - picker.getBoundingClientRect().left) + 'px');
+        picker.style.setProperty('--tab-y', (e.clientY - card.getBoundingClientRect().bottom) + 'px');
+    }) });
 })();
 
 // The numbers count up and the icons of the certifications are drawn (a little faster) once they are on screen

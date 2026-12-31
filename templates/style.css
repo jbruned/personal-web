@@ -982,6 +982,12 @@ header {
  * and --spot (where the pointer is) for the spotlight, and --card-t (the pull towards the pointer). The big
  * containers (skills, article) are not pulled, and the article has no spotlight either: it is for reading.
  */
+/* a number, so that it can fade inside a colour too (the tab of the blog card) */
+@property --spot {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+}
 @media screen {
     #about .section-box,
     #blog > .section-box {
@@ -1975,65 +1981,8 @@ header {
     height: 24px;
     vertical-align: middle;
 }
-.filter {
-    text-align: center;
-    margin-bottom: 30px;
-}
 .tag-short {
     display: none;
-}
-.filter button {
-    border: 0;
-    margin: 0 20px 0 0;
-    padding: 0 12px;
-    background: transparent;
-    color: #000;
-    font-size: 13px;
-    font-weight: 600;
-    font-family: "Open Sans", sans-serif;
-    text-transform: uppercase;
-}
-.filter button:first-child {
-    padding-left: 0;
-}
-.filter button:last-child {
-    margin-right: 0;
-    padding-right: 0;
-}
-.filter-inner {
-    display: inline-block;
-    position: relative;
-}
-.filter-bar {
-    height: 5px;
-    margin: 10px auto 0;
-    background-color: #fff;
-    position: relative;
-}
-.filter-bar, .filter-bar .filter-bar-line {
-    -webkit-border-radius: 5px;
-    -moz-border-radius: 5px;
-    border-radius: 5px;
-}
-.filter-bar .filter-bar-line {
-    top: 0;
-    left: 0;
-    width: 0;
-    height: 100%;
-    display: block;
-    position: relative;
-    -webkit-transition: all 1s cubic-bezier(0.23, 1, 0.32, 1) 0ms;
-    -moz-transition: all 1s cubic-bezier(0.23, 1, 0.32, 1) 0ms;
-    transition: all 1s cubic-bezier(0.23, 1, 0.32, 1) 0ms;
-}
-.filter-btn-group button:first-child {
-    padding-left: 12px;
-}
-.filter-btn-group button:last-child {
-    padding-right: 12px;
-}
-.filter-btn-group button {
-    margin: 0;
 }
 .portfolio-figure {
     top: 0;
@@ -2172,67 +2121,17 @@ header {
     transition-delay: 0.2s;
 }
 @media (max-width: 767px) {
-    .filter-bar {
-        display: none;
-    }
-    .filter-inner {
-        display: flex;
-        justify-content: center;
-        flex-direction: row;
-    }
     .tag-short {
         display: inline;
     }
     .tag-long {
         display: none;
     }
-    .filter-btn-group {
-        display: flex;
-        flex-wrap: nowrap;
-        justify-content: center;
-        gap: 3px;
-    }
-    .filter button {
-        height: 36px;
-        border-radius: 18px;
-        /* width: 100%; */
-        width: fit-content;
-        background-color: #fff;
-        /* margin: 0 auto !important; */
-        margin: 0 !important;
-        padding: 0 9px !important;
-        font-size: 11px;
-        white-space: nowrap;
-        /* display: block; */
-        /* border-bottom: 1px solid #d7dbde; */
-        border: 1px solid #d7dbde;
-        position: relative;
-        transition: color 0.2s ease-in-out 0s !important;
-    }
-    .filter button.active {
-        border: none;
-        color: #fff;
-        transition: color 0.2s ease-in-out 0s !important;
-    }
     #about .section-box>.p-5 {
         padding: 32px !important;
     }
     #blog .section-box>.p-5 {
         padding: 0 !important;
-    }
-    #blog .filter {
-        position: static !important;
-        margin: 0;
-    }
-    .filter .active:after {
-        content: '';
-        left: 0;
-        bottom: 0px;
-        z-index: -1;
-        height: 36px;
-        border-radius: 18px;
-        width: 100%;
-        position: absolute;
     }
     .grid .grid-item, .grid .grid-sizer {
         width: 50%;
@@ -2685,8 +2584,6 @@ mark,
 .btn-sidebar-close,
 .calendar-busy .calendar-body td .current-day,
 .calendar-busy .calendar-today .date,
-.filter .active:after,
-.filter-bar .filter-bar-line,
 .input-field .line:before,
 .input-field .line:after,
 .mobile-nav,
@@ -2707,7 +2604,6 @@ mark,
 .timeline-bar,
 .timeline-box .dot,
 .timeline-box .date span,
-.filter button.active,
 .widget_tag_cloud a:hover,
 .mibg,
 .nav-under {
@@ -2846,46 +2742,6 @@ mark,
 /* 
  * Blog page
  */
-#blog .portfolio-filter {
-    color: #555;
-    transition: color 0.3s ease-in-out 0.1s;
-}
-.portfolio-filter.active {
-    background-color: transparent !important;
-}
-#blog .portfolio-filter.active {
-    color: #fff;
-    transition: color 0.3s ease-in-out 0.1s;
-}
-#blog .filter-bar {
-    background-color: #f4f4f4;
-}
-#blog .filter {
-	width: 100%;
-	bottom: -40px !important;
-	position: absolute;
-}
-#blog .filter-btn-group {
-	position: relative;
-	z-index: 2;
-}
-#blog .filter-bar {
-	z-index: 1;
-	width: 100%;
-	height: 40px;
-    top: -17px;
-	position: absolute;
-    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.24);
-}
-#blog .filter-bar, #blog .filter-bar .filter-bar-line {
-	border-radius: 20px;
-}
-#blog .filter-btn-group button {
-    padding: 0 16px;
-}
-#blog .filter-btn-group button:not(:first-child) {
-    margin: 0 0 0 -8px;
-}
 /* The post cards on paper (on screen they look like the portfolio ones, see "Portfolio and blog grids") */
 @media print {
     #blog .portfolio-caption-inner {
@@ -2975,6 +2831,147 @@ body::-webkit-scrollbar-thumb:hover {
 .modal-open, .modal-open .navbar {
     overflow: inherit !important;
     padding-right: 0 !important;
+}
+
+/*
+ * Category picker of the grids (it is not in the PDF): a pill that glides to the active category (script.js places it).
+ * Portfolio: a gray track with a white pill. Blog: a white one with an orange pill, which is part of the card above:
+ * a tab that comes out of its bottom edge and, on phones, where it is almost as wide as the card, inside the card.
+ */
+@media screen {
+    .filter {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 30px;
+    }
+    .filter-inner {
+        --pill: #fff;
+        --pill-ink: #1f242d;
+        position: relative;
+        display: flex;
+        padding: 4px;
+        border-radius: 23px;        /* the one of the pill and the padding: their corners are concentric */
+        background: #e0e2e6;
+    }
+    .filter-pill {
+        position: absolute;
+        top: 4px;
+        bottom: 4px;
+        left: 0;
+        width: 0;
+        border-radius: 19px;
+        background: var(--pill);
+        box-shadow: 0 1px 4px rgba(20, 16, 10, 0.16);
+        transition: left 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .portfolio-filter {
+        position: relative;
+        height: 38px;
+        padding: 0 18px;
+        border: 0;
+        border-radius: 19px;
+        background: none;
+        color: #5b6270;
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        transition: color 0.25s;
+    }
+    .portfolio-filter:hover {
+        color: #1f242d;
+    }
+    .portfolio-filter.active {
+        color: var(--pill-ink);
+    }
+    .portfolio-filter:focus-visible {
+        outline: 2px solid #ff9801;
+        outline-offset: -2px;
+    }
+    #blog .filter-inner {
+        --pill: #ff9801;
+        --pill-ink: #fff;
+        background: none;
+    }
+    #blog .filter-pill {
+        box-shadow: none;
+    }
+    @media (min-width: 768px) {
+        /* The tab: what comes out of the card, 28px, with its own background, shadow and spotlight (--tab-x and --tab-y,
+           from script.js, are the --mx and --my of the card measured from the corner of the tab).
+           Each side is an S of two arcs of 23px, the radius that is concentric with the pill (its 19px and the 4px around
+           it). They meet before being vertical, at the angle that makes the S 28px tall: cos a = (2 * 23 - 28) / (2 * 23),
+           a = 67deg. So the upper arc is 23 * sin a = 21.2px wide and 14px tall, and starts 2 * 21.2 - 23 = 19.3px out */
+        #blog .filter {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -28px;
+            margin: 0;
+        }
+        #blog .filter-inner {
+            --out: 19.3px;
+            isolation: isolate;
+            transition: --spot 0.35s ease;
+        }
+        #blog .filter-inner::before,
+        #blog .filter-inner::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            z-index: -1;
+            background: radial-gradient(var(--spot-size) circle at calc(var(--tab-x, 0px) + var(--from, 0px)) var(--tab-y, 0px),
+                        rgba(255, 152, 1, calc(var(--spot-strong) * var(--spot))),
+                        rgba(255, 152, 1, calc(var(--spot-weak) * var(--spot))) 45%, transparent 72%), #fff;
+        }
+        #blog .filter-inner::before {
+            left: 0;
+            right: 0;
+            height: 28px;
+            border-radius: 0 0 23px 23px;
+            box-shadow: var(--card-shadow);
+            clip-path: inset(0 -80px -80px);
+        }
+        #blog .filter-inner::after {
+            --from: var(--out);
+            --arc: transparent 22.6px, #000 23.1px;
+            left: calc(-1 * var(--out));
+            right: calc(-1 * var(--out));
+            bottom: 14px;
+            height: 14px;
+            -webkit-mask: radial-gradient(circle at 0 23px, var(--arc)) left / 21.2px 14px no-repeat,
+                          radial-gradient(circle at 100% 23px, var(--arc)) right / 21.2px 14px no-repeat;
+            mask: radial-gradient(circle at 0 23px, var(--arc)) left / 21.2px 14px no-repeat,
+                  radial-gradient(circle at 100% 23px, var(--arc)) right / 21.2px 14px no-repeat;
+        }
+    }
+    @media (max-width: 767px) {
+        /* the room comes from the margins and the corners, not from the size of the text */
+        .filter-inner {
+            width: 100%;
+            max-width: 460px;
+            padding: 3px;
+            border-radius: 13px;
+        }
+        .filter-pill {
+            top: 3px;
+            bottom: 3px;
+            border-radius: 10px;
+        }
+        .portfolio-filter {
+            flex: 1 1 auto;
+            padding: 0 5px;
+            border-radius: 10px;
+            font-size: clamp(12px, 3.7vw, 14px);
+        }
+        #blog .filter {
+            margin: 0;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .filter-pill {
+            transition: none;
+        }
+    }
 }
 
 /*
@@ -3124,28 +3121,6 @@ body::-webkit-scrollbar-thumb:hover {
             font-size: 10px;
             text-overflow: ellipsis;
             white-space: nowrap;
-        }
-        /* the filter chips: white pills with a soft shadow, the active one filled with the site orange */
-        #portfolio .filter button {
-            height: 34px;
-            border: 0;
-            border-radius: 999px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-            color: #1f242d;
-            font-size: 11px;
-            letter-spacing: 0.02em;
-        }
-        #portfolio .filter button.active {
-            color: #fff;
-            box-shadow: none;
-        }
-        #portfolio .filter .active:after {
-            height: 34px;
-            border-radius: 999px;
-            background: #ff9801;
-        }
-        #portfolio .filter-btn-group {
-            gap: 4px;
         }
     }
     @media (hover: none) {
