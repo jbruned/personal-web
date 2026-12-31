@@ -94,12 +94,12 @@
                                         <a class="portfolio-caption-inner" href="/blog/{{ post.url }}">
                                             <h3 class="portfolio-title">{{ post.title }}</h3>
                                             {% if post.tag %}
-                                            <hr>
-                                            <h4 class="portfolio-cat mb-0">{{ post.tag.name }}</h4>
+                                            <hr class="only-print">
+                                            <h4 class="portfolio-cat">{{ post.tag.name }}</h4>
                                             {% endif %}
+                                            <span class="card-more no-print" data-string="read_post">Leer más</span>
                                         </a>
                                     </figcaption>
-                                </a>
                             </figure>
                         </div>
                     </div>

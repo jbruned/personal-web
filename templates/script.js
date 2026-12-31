@@ -583,14 +583,13 @@ $(window).on("load", function() {
         }
     });
 
-    // Add full-screen link to images in .post-content
+    // Put the images of .post-content inside a link to the file (a click opens the viewer, see IMAGE VIEWER)
     document.querySelectorAll('.post-content img').forEach(elem => {
         // Check if the image is already inside a link
         if (elem.parentNode.tagName.toUpperCase() === 'A')
             return;
         // Put image inside a link
         const a = document.createElement('a');
-        a.classList.add('img-full-screen');
         a.classList.add('media-container');
         a.href = elem.src;
         a.target = '_blank';
@@ -1295,6 +1294,257 @@ const project_windows = (function init_project_windows() {
             opening_from_url = false;
         }
     };
+})();
+
+/**
+ * IMAGE VIEWER: the picture of a project window or of a post, full screen. It grows from its place on the page and goes
+ * back there. Zoom: wheel, pinch, + and - keys. Drag to move it. Close: Esc, the button, a click
+ * anywhere, a finger that pulls the whole picture down, or the back button (it has a history entry). The strip at the
+ * top with the close button is never covered by the picture.
+ * It is a <dialog> inside the project window if there is one open, because Bootstrap keeps the focus in there.
+ */
+(function init_image_viewer() {
+    const TARGETS = '.modal .media-container > img, .post-content a.media-container[target="_blank"] > img',
+          MOVE = 320, SNAP = 220, EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+          MAX_ZOOM = 5,                    // times the size that fits the screen (more if the file has more detail)
+          SLOP = 6,                        // px that a finger can move in a tap
+          STRIP = 14,                      // px under the close button
+          PULL_CLOSE = 110;                // px down that close it
+    if (!window.HTMLDialogElement)         // an old browser: the link of the post opens the file
+        return;
+    let viewer = null;                     // what is open: { dialog, img, shade, source, fit, s, x, y, ... }
+
+    const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+    const css = v => `translate(${v.x}px, ${v.y}px) scale(${v.s})`;
+    /** The picture whole on the screen, centred, and never bigger than the file. x, y: its top left corner */
+    function fitted(img) {
+        const w = img.naturalWidth, h = img.naturalHeight, margin = innerWidth < 768 ? 0 : 32,
+              k = Math.min((innerWidth - 2 * margin) / w, (innerHeight - viewer.top - margin) / h, 1);
+        return { w: w * k, h: h * k, max: Math.max(MAX_ZOOM, 1.5 / k) };
+    }
+    /** Where the corner can be: a side bigger than its room covers it, a smaller one is centred on the screen (under the strip) */
+    function bounded(v, s, x, y) {
+        const axis = (p, size, end, min) => size <= end - min ? Math.max(min, (end - size) / 2) : clamp(p, end - size, min);
+        return { s, x: axis(x, v.fit.w * s, innerWidth, 0), y: axis(y, v.fit.h * s, innerHeight, v.top) };
+    }
+    function put(view, animated = false) {
+        const v = viewer, from = getComputedStyle(v.img).transform;
+        v.moving && v.moving.cancel();
+        v.moving = null;
+        Object.assign(v, view);
+        v.img.style.transform = css(v);
+        v.dialog.classList.toggle('zoomed', v.s > 1);
+        if (animated && motion_ok)
+            v.moving = v.img.animate([{ transform: from }, { transform: css(v) }], { duration: SNAP, easing: EASE });
+    }
+    /** Zoom to a scale: the point of the picture that is at (cx, cy) stays there */
+    function zoom_at(s, cx, cy, animated) {
+        const v = viewer, scale = clamp(s, 1, v.fit.max), k = scale / v.s;
+        put(bounded(v, scale, cx - (cx - v.x) * k, cy - (cy - v.y) * k), animated);
+    }
+    function resize() {
+        const v = viewer;
+        v.top = v.close_btn.getBoundingClientRect().bottom + STRIP;
+        v.stage.style.clipPath = `inset(${v.top}px 0 0)`;
+        v.fit = fitted(v.img);
+        v.img.style.width = v.fit.w + 'px';
+        v.img.style.height = v.fit.h + 'px';
+        put(bounded(v, 1, 0, 0));
+    }
+    /** The place of the picture on the page, as a transform of the one of the viewer */
+    function home() {
+        const r = viewer.source.getBoundingClientRect(), s = r.width / viewer.fit.w;
+        return { s, x: r.left, y: r.top + (r.height - viewer.fit.h * s) / 2 };
+    }
+
+    function open(source) {
+        const strings = translations[curr_lang()],
+              dialog = document.createElement('dialog'), img = document.createElement('img');
+        dialog.className = 'viewer';
+        dialog.setAttribute('aria-label', source.alt);
+        dialog.innerHTML = '<div class="viewer-shade"></div><div class="viewer-stage"></div><button type="button" class="viewer-close"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l12 12M15 3 3 15"/></svg></button>';
+        const [shade, stage, close_btn] = dialog.children;
+        close_btn.setAttribute('aria-label', strings.close);
+        img.src = source.currentSrc || source.src;
+        img.alt = source.alt;
+        img.draggable = false;
+        stage.appendChild(img);
+        (source.closest('.modal') || document.body).appendChild(dialog);
+        viewer = { dialog, img, shade, stage, close_btn, source, opened: performance.now(), s: 1, x: 0, y: 0, moving: null, closing: false };
+        gestures(dialog, shade);
+        close_btn.addEventListener('click', close);
+        dialog.addEventListener('cancel', e => { e.preventDefault(); close(); });
+        dialog.addEventListener('close', gone);
+        window.addEventListener('resize', resize);
+        dialog.showModal();
+        resize();
+        source.parentElement.classList.add('viewing');      // hides it: it is the one that moves
+        if (motion_ok) {
+            shade.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOVE, easing: 'ease-out' });
+            viewer.moving = img.animate([{ transform: css(home()) }, { transform: css(viewer) }], { duration: MOVE, easing: EASE });
+            // on its way it can go through the strip, and the button waits
+            stage.animate([{ clipPath: 'none' }, { clipPath: 'none' }], { duration: MOVE });
+            close_btn.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: MOVE });
+        }
+        // the page must not scroll when the browser goes back to the entry of now
+        history.scrollRestoration = 'manual';
+        history.pushState({ ...history.state, viewer: true }, '');
+        history.scrollRestoration = 'auto';
+    }
+    /** Closing goes back in the history, and that (popstate) closes the viewer */
+    function close() {
+        if (viewer && !viewer.closing) {
+            viewer.closing = true;
+            history.back();
+        }
+    }
+    function leave() {
+        const v = viewer;
+        v.closing = true;
+        const finish = () => {
+            v.source.parentElement.classList.remove('viewing');     // before: a hidden picture cannot get the focus back
+            v.dialog.close();
+        };
+        if (!motion_ok)
+            return finish();
+        v.stage.style.clipPath = 'none';
+        v.close_btn.style.visibility = 'hidden';
+        const now = getComputedStyle(v.img).transform, options = { duration: MOVE, easing: EASE, fill: 'forwards' };
+        v.shade.animate([{ opacity: getComputedStyle(v.shade).opacity }, { opacity: 0 }], options);
+        v.img.animate([{ transform: now }, { transform: css(home()) }], options).onfinish = finish;
+    }
+    function gone() {
+        const v = viewer;
+        viewer = null;
+        window.removeEventListener('resize', resize);
+        v.source.parentElement.classList.remove('viewing');     // (if the browser closed it by itself)
+        v.dialog.remove();
+    }
+    window.addEventListener('popstate', () => {
+        if (viewer)
+            leave();
+        else if (history.state && history.state.viewer)     // the forward button: there is nothing to show there
+            history.back();
+    });
+    if (history.state && history.state.viewer)              // the page was reloaded with the viewer open
+        history.back();
+
+    function gestures(dialog, shade) {
+        const fingers = new Map();
+        let start = null,       // when the last finger went down or up: { x, y (middle), gap, view }
+            moved = false, pull = 0;
+        const grip = () => {
+            const [a, b = a] = fingers.values();
+            return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.hypot(a.x - b.x, a.y - b.y) };
+        };
+        const restart = () => start = fingers.size ? { ...grip(), view: { s: viewer.s, x: viewer.x, y: viewer.y } } : null;
+        const on_button = e => e.target.closest('.viewer-close');
+
+        dialog.addEventListener('pointerdown', e => {
+            if (viewer.closing || on_button(e) || e.button > 0 || fingers.size > 1)
+                return;
+            dialog.setPointerCapture(e.pointerId);
+            if (!fingers.size)
+                moved = false;
+            fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (fingers.size > 1)
+                moved = true;
+            restart();
+        });
+        dialog.addEventListener('pointermove', e => {
+            if (!fingers.has(e.pointerId) || viewer.closing)
+                return;
+            fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            const now = grip(), dx = now.x - start.x, dy = now.y - start.y, { view } = start;
+            if (!moved && Math.hypot(dx, dy) < SLOP)
+                return;
+            moved = true;
+            dialog.classList.add('dragging');
+            if (fingers.size > 1) {
+                const s = clamp(view.s * now.gap / (start.gap || 1), 1, viewer.fit.max), k = s / view.s;
+                put(bounded(viewer, s, now.x - (start.x - view.x) * k, now.y - (start.y - view.y) * k));
+            } else if (view.s > 1)
+                put(bounded(viewer, view.s, view.x + dx, view.y + dy));
+            else if (e.pointerType !== 'mouse') {       // whole on the screen: a finger pulls it down to close it
+                pull = Math.max(0, dy);
+                put({ s: 1, x: view.x + (pull && dx), y: view.y + pull });
+                shade.style.opacity = 1 - Math.min(pull / 400, 0.6);
+            }
+        });
+        const up = e => {
+            if (!fingers.delete(e.pointerId) || viewer.closing)
+                return;
+            if (fingers.size)
+                return restart();
+            dialog.classList.remove('dragging');
+            if (pull > PULL_CLOSE && e.type === 'pointerup')
+                return close();
+            if (pull || (viewer.s === 1 && moved)) {
+                pull = 0;
+                shade.style.opacity = '';
+                put(bounded(viewer, 1, 0, 0), true);
+            }
+            // a click closes it (not the second one of who opened it with a double click)
+            if (!moved && e.type === 'pointerup' && performance.now() - viewer.opened > MOVE)
+                close();
+        };
+        dialog.addEventListener('pointerup', up);
+        dialog.addEventListener('pointercancel', up);
+
+        dialog.addEventListener('wheel', e => {
+            e.preventDefault();
+            if (viewer.closing || fingers.size)
+                return;
+            const dy = clamp(e.deltaY * (e.deltaMode ? 30 : 1), -120, 120);
+            zoom_at(viewer.s * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0025)), e.clientX, e.clientY);    // ctrl: a pinch on a trackpad
+        }, { passive: false });
+
+        const STEP = 80, keys = {
+            Escape: close,
+            '+': () => zoom_at(viewer.s * 1.5, innerWidth / 2, innerHeight / 2, true),
+            '-': () => zoom_at(viewer.s / 1.5, innerWidth / 2, innerHeight / 2, true),
+            0: () => zoom_at(1, 0, 0, true),
+            ArrowLeft: () => put(bounded(viewer, viewer.s, viewer.x + STEP, viewer.y), true),
+            ArrowRight: () => put(bounded(viewer, viewer.s, viewer.x - STEP, viewer.y), true),
+            ArrowUp: () => put(bounded(viewer, viewer.s, viewer.x, viewer.y + STEP), true),
+            ArrowDown: () => put(bounded(viewer, viewer.s, viewer.x, viewer.y - STEP), true)
+        };
+        dialog.addEventListener('keydown', e => {
+            const key = e.key === '=' ? '+' : e.key;
+            if (key in keys && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                e.preventDefault();
+                if (!viewer.closing)
+                    keys[key]();
+            }
+        });
+        // the project window behind has its own wheel, finger, click and key actions (and the page, its scroll)
+        ['wheel', 'touchstart', 'touchmove', 'click', 'mousedown', 'keydown'].forEach(type =>
+            dialog.addEventListener(type, e => e.stopPropagation(), { passive: true }));
+    }
+
+    const ready = img => img.naturalWidth > 0 && !img.closest('.media-failed') && !viewer;
+    document.addEventListener('click', e => {
+        const target = e.target.closest('.media-container'), img = target && target.querySelector(':scope > img');
+        if (!img || !img.matches(TARGETS) || !ready(img) || e.ctrlKey || e.metaKey || e.shiftKey)    // (those open the link in a tab)
+            return;
+        if (!target.matches('a') && e.target !== img)
+            return;
+        e.preventDefault();
+        open(img);
+    });
+    // In the project windows the picture is not a link: it needs the keyboard way in
+    document.querySelectorAll('.modal .media-container > img').forEach(img => {
+        img.classList.add('zoomable');
+        img.tabIndex = 0;
+        img.setAttribute('role', 'button');
+        img.addEventListener('keydown', e => {
+            if ((e.key === 'Enter' || e.key === ' ') && ready(img)) {
+                e.preventDefault();
+                e.stopPropagation();
+                open(img);
+            }
+        });
+    });
 })();
 
 /**

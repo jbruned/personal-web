@@ -2886,32 +2886,32 @@ mark,
 #blog .filter-btn-group button:not(:first-child) {
     margin: 0 0 0 -8px;
 }
-#blog .portfolio-caption-inner {
-    height: 100%;
-    display:flex;
-    flex-direction: column;
-    flex-flow: column;
-    align-items: center;
-    justify-content: center;
-}
-#blog .portfolio-caption-inner hr {
-    width: 70%;
-    margin: 20px auto;
-}
-#blog .portfolio-title {
-    margin: 0px;
-    text-align: center;
-    font-size: 24px;
-    text-decoration: none!important;
-}
-#blog .portfolio-cat {
-    margin: 0px;
-    text-align: center;
-    font-size: 16px;
-    text-decoration: none!important;
-}
-#blog .portfolio-title {
-    margin: 0;
+/* The post cards on paper (on screen they look like the portfolio ones, see "Portfolio and blog grids") */
+@media print {
+    #blog .portfolio-caption-inner {
+        height: 100%;
+        display:flex;
+        flex-direction: column;
+        flex-flow: column;
+        align-items: center;
+        justify-content: center;
+    }
+    #blog .portfolio-caption-inner hr {
+        width: 70%;
+        margin: 20px auto;
+    }
+    #blog .portfolio-title {
+        margin: 0px;
+        text-align: center;
+        font-size: 24px;
+        text-decoration: none!important;
+    }
+    #blog .portfolio-cat {
+        margin: 0px;
+        text-align: center;
+        font-size: 16px;
+        text-decoration: none!important;
+    }
 }
 .post-content img, .post-content .media-container {
     max-width: 920px;
@@ -2978,17 +2978,17 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 /*
- * Portfolio grid (screen only): 3 columns, 2 on phones. Every card shows its title and category on a gradient at
- * the bottom; on hover (or keyboard focus) the caption rises and the "Ver proyecto" link appears. On touch there is
- * no hover: the card opens the project when tapped.
+ * Portfolio and blog grids (screen only): 3 columns, 2 on phones. Every card shows its title and category on a
+ * gradient at the bottom; on hover (or keyboard focus) the caption rises and the "Ver proyecto" / "Leer más" link
+ * appears. On touch there is no hover: the card opens the project or the post when tapped.
  */
 @media screen {
-    #portfolio .grid .portfolio-figure .portfolio-caption {
+    :is(#portfolio, #blog) .grid .portfolio-figure .portfolio-caption {
         opacity: 1;
         background: linear-gradient(0deg, rgba(20, 24, 32, 0.66), rgba(20, 24, 32, 0.3) 38%, transparent 62%);
     }
     /* the stronger gradient of the hover state fades in over the light one (gradients themselves cannot be animated) */
-    #portfolio .grid .portfolio-figure .portfolio-caption::before {
+    :is(#portfolio, #blog) .grid .portfolio-figure .portfolio-caption::before {
         content: "";
         position: absolute;
         inset: 0;
@@ -2996,26 +2996,26 @@ body::-webkit-scrollbar-thumb:hover {
         opacity: 0;
         transition: opacity 0.35s;
     }
-    #portfolio .grid-box:hover .portfolio-caption::before,
-    #portfolio .grid-box:focus-within .portfolio-caption::before {
+    :is(#portfolio, #blog) .grid-box:hover .portfolio-caption::before,
+    :is(#portfolio, #blog) .grid-box:focus-within .portfolio-caption::before {
         opacity: 1;
     }
-    #portfolio .grid .portfolio-figure .portfolio-caption-inner {
+    :is(#portfolio, #blog) .grid .portfolio-figure .portfolio-caption-inner {
         transform: none;
         padding: 56px 18px 16px;
         transition: padding 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
-    #portfolio .grid .portfolio-figure .portfolio-title,
-    #portfolio .grid .portfolio-figure .portfolio-cat {
+    :is(#portfolio, #blog) .grid .portfolio-figure .portfolio-title,
+    :is(#portfolio, #blog) .grid .portfolio-figure .portfolio-cat {
         opacity: 1;
         text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
     }
-    #portfolio .grid .portfolio-figure .portfolio-title {
+    :is(#portfolio, #blog) .grid .portfolio-figure .portfolio-title {
         margin: 0 0 7px;
         font-size: 15px;
         line-height: 1.25;
     }
-    #portfolio .grid .portfolio-figure .portfolio-cat {
+    :is(#portfolio, #blog) .grid .portfolio-figure .portfolio-cat {
         margin: 0;
         color: rgba(255, 255, 255, 0.82);
         font-size: 11.5px;
@@ -3023,10 +3023,10 @@ body::-webkit-scrollbar-thumb:hover {
         letter-spacing: 0.04em;
         line-height: 1.2;
     }
-    #portfolio .grid .portfolio-caption-inner > p {
+    :is(#portfolio, #blog) .grid .portfolio-caption-inner > p {
         margin: 0 !important;
     }
-    #portfolio .project-more {
+    :is(#portfolio, #blog) .card-more {
         display: block;
         max-height: 0;
         margin-top: 0;
@@ -3043,7 +3043,7 @@ body::-webkit-scrollbar-thumb:hover {
         transition: max-height 0.3s, opacity 0.3s, margin 0.3s;
     }
     /* the arrow is one more character of the text: as tall as the letters, a thin space away */
-    #portfolio .project-more::after {
+    :is(#portfolio, #blog) .card-more::after {
         content: "";
         display: inline-block;
         width: 0.9em;
@@ -3055,47 +3055,63 @@ body::-webkit-scrollbar-thumb:hover {
         mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 10 10 2M3.4 2H10v6.6'/%3E%3C/svg%3E") center / contain no-repeat;
         transition: transform 0.2s ease;
     }
-    #portfolio .grid-box:hover .project-more::after,
-    #portfolio .project-more:focus-visible::after {
+    :is(#portfolio, #blog) .grid-box:hover .card-more::after,
+    :is(#portfolio, #blog) .card-more:focus-visible::after {
         transform: translate(1.5px, -1.5px);
     }
-    #portfolio .grid-box {
+    :is(#portfolio, #blog) .grid-box {
         cursor: pointer;
     }
-    #portfolio .grid-box:hover .portfolio-caption-inner,
-    #portfolio .grid-box:focus-within .portfolio-caption-inner {
+    :is(#portfolio, #blog) .grid-box:hover .portfolio-caption-inner,
+    :is(#portfolio, #blog) .grid-box:focus-within .portfolio-caption-inner {
         padding-top: 84px;
     }
-    #portfolio .grid-box:hover .project-more,
-    #portfolio .grid-box:focus-within .project-more {
+    :is(#portfolio, #blog) .grid-box:hover .card-more,
+    :is(#portfolio, #blog) .grid-box:focus-within .card-more {
         max-height: 20px;
         margin-top: 10px;
         opacity: 1;
     }
+    /* the link of a post is its whole card */
+    #blog .portfolio-caption-inner {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        text-decoration: none;
+    }
+    #blog .portfolio-caption-inner:focus-visible {
+        outline: none;
+    }
+    #blog .portfolio-caption-inner:focus-visible .card-more {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
     /* keyboard focus (and when the window closes with Esc and focus returns here): no outline, the card shows its
        caption as with the pointer and the link is underlined */
-    #portfolio .project-more:focus-visible {
+    :is(#portfolio, #blog) .card-more:focus-visible {
         outline: none;
         text-decoration: underline;
         text-underline-offset: 3px;
     }
     @media (max-width: 767px) {
-        #portfolio .grid {
+        :is(#portfolio, #blog) .grid {
             margin: 0 -6px;
         }
-        #portfolio .grid .grid-item, #portfolio .grid .grid-item-small, #portfolio .grid .grid-sizer {
+        :is(#portfolio, #blog) .grid .grid-item, :is(#portfolio, #blog) .grid .grid-item-small, :is(#portfolio, #blog) .grid .grid-sizer {
             width: 50%;
         }
-        #portfolio .grid .grid-item {
+        :is(#portfolio, #blog) .grid .grid-item {
             padding: 0 6px;
             margin-bottom: 12px;
         }
-        #portfolio .grid .portfolio-figure .portfolio-caption-inner,
-        #portfolio .grid-box:hover .portfolio-caption-inner,
-        #portfolio .grid-box:focus-within .portfolio-caption-inner {
+        :is(#portfolio, #blog) .grid .portfolio-figure .portfolio-caption-inner,
+        :is(#portfolio, #blog) .grid-box:hover .portfolio-caption-inner,
+        :is(#portfolio, #blog) .grid-box:focus-within .portfolio-caption-inner {
             padding: 36px 12px 12px;
         }
-        #portfolio .grid .portfolio-figure .portfolio-title {
+        :is(#portfolio, #blog) .grid .portfolio-figure .portfolio-title {
             display: -webkit-box;
             -webkit-line-clamp: 3;
             -webkit-box-orient: vertical;
@@ -3103,7 +3119,7 @@ body::-webkit-scrollbar-thumb:hover {
             overflow: hidden;
             font-size: 13px;
         }
-        #portfolio .grid .portfolio-figure .portfolio-cat {
+        :is(#portfolio, #blog) .grid .portfolio-figure .portfolio-cat {
             overflow: hidden;
             font-size: 10px;
             text-overflow: ellipsis;
@@ -3133,13 +3149,13 @@ body::-webkit-scrollbar-thumb:hover {
         }
     }
     @media (hover: none) {
-        #portfolio .project-more {
+        :is(#portfolio, #blog) .card-more {
             display: none;
         }
     }
     @media (prefers-reduced-motion: reduce) {
-        #portfolio .grid .portfolio-figure .portfolio-caption-inner, #portfolio .project-more,
-        #portfolio .grid .portfolio-figure .portfolio-caption::before {
+        :is(#portfolio, #blog) .grid .portfolio-figure .portfolio-caption-inner, :is(#portfolio, #blog) .card-more,
+        :is(#portfolio, #blog) .grid .portfolio-figure .portfolio-caption::before {
             transition: none;
         }
     }
@@ -3231,5 +3247,92 @@ body::-webkit-scrollbar-thumb:hover {
             outline-offset: -6px;
             border-radius: 12px;
         }
+    }
+}
+
+/*
+ * Image viewer (screen only): a picture of a project or of a post, full screen (see IMAGE VIEWER in script.js)
+ */
+@media screen {
+    .zoomable, .post-content a.media-container {
+        cursor: zoom-in;
+    }
+    .zoomable:focus-visible {
+        outline: 3px solid #ff9801;
+        outline-offset: -3px;
+    }
+    /* its place while the viewer has it: no picture and no loading spinner */
+    .viewing {
+        background: none;
+    }
+    .viewing > img {
+        visibility: hidden;
+    }
+    .viewer {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        overflow: hidden;
+        outline: none;
+        touch-action: none;        /* the fingers are handled by the script */
+        overscroll-behavior: contain;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+    .viewer::backdrop {
+        background: none;
+    }
+    .viewer-shade {
+        position: absolute;
+        inset: 0;
+        background: rgba(14, 16, 20, 0.94);
+    }
+    .viewer-stage {
+        position: absolute;
+        inset: 0;
+    }
+    .viewer img {
+        position: absolute;
+        max-width: none;
+        max-height: none;
+        cursor: zoom-out;
+        transform-origin: 0 0;
+        -webkit-user-drag: none;
+        -webkit-touch-callout: none;
+    }
+    .viewer.zoomed img {
+        cursor: grab;
+    }
+    .viewer.dragging img {
+        cursor: grabbing;
+    }
+    .viewer-close {
+        position: absolute;
+        top: calc(14px + env(safe-area-inset-top));
+        right: calc(14px + env(safe-area-inset-right));
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(20, 24, 32, 0.6);
+        color: #fff;
+        transition: background-color 0.2s;
+    }
+    .viewer-close:hover {
+        background: #ff9801;
+    }
+    .viewer-close:focus-visible {
+        outline: 2px solid #ff9801;
+        outline-offset: 2px;
     }
 }
