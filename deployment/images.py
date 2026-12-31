@@ -38,6 +38,12 @@ def is_original(path: str) -> bool:
     return folder in PROCESSED_DIRS and not is_generated(name)
 
 
+def is_version(path: str) -> bool:
+    """A generated file of a folder with versions"""
+    folder, name = os.path.split(os.path.normpath(path).replace(os.sep, "/"))
+    return folder in PROCESSED_DIRS and is_generated(name)
+
+
 def _digest(source: str, variant: str) -> str:
     settings = VARIANTS[variant]
     with open(source, "rb") as f:

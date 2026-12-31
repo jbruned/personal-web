@@ -77,6 +77,10 @@ def publish(
 
         # Publish the files
         log(f"Publishing files...", dry_run=dry_run, header=True, level=VERBOSE_INFO)
+        # The generated pictures have a hash in the name: the old ones are removed once everything else is uploaded
+        # (not if there are none here, which means that the site has not been built)
+        built = any(images.is_version(file) for file in local_files)
+        outdated = []
         for file in remote_files.union(local_files):
             if is_ignored(file, ignore):
                 log(f"Ignored {file} (it's in the ignore list).", dry_run=dry_run)
@@ -84,6 +88,8 @@ def publish(
             if file in remote_files and file not in local_files:
                 if remove_unmatched:
                     remove_file(sftp, file, dry_run=dry_run)
+                elif built and images.is_version(file):
+                    outdated.append(file)
                 elif file in curr_status:
                     raise Exception(f"File {file} is in the remote status but not in the local directory. "
                                     "Use the --remove_unmatched flag if you wish to continue.")
@@ -98,6 +104,9 @@ def publish(
                 upload_file(sftp, file, dry_run=dry_run)
             else:
                 log(f"Already up to date: {file}", dry_run=dry_run)
+
+        for file in outdated:
+            remove_file(sftp, file, dry_run=dry_run)
 
         # Warn if the status file is not forbidden
         if '.htaccess' not in local_files or not file_contains('.htaccess', status_file):
