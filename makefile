@@ -20,7 +20,7 @@ font:
 pdf:
 	@echo "Rendering PDF..."
 	@echo "> Installing dependencies..."
-	cd deployment && cd pdf && npm install
+	cd deployment && cd pdf && npm install --no-audit --no-fund --prefer-offline
 	@cd deployment && cd pdf && for lang in 'en' 'es'; do \
 		echo "> Rendering $$lang"; \
 		node web2pdf.js $$lang || exit 1; \

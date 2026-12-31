@@ -4,6 +4,13 @@ const fs = require('fs');
 // The print layout (assets/print.css) is designed to fit exactly two A4 pages
 const EXPECTED_PAGES = 2;
 
+// The whole thing must be done in a few minutes: if the browser or the page hangs, fail instead of waiting for ever
+const TIMEOUT = 60 * 1000, WATCHDOG = 5 * 60 * 1000;
+setTimeout(() => {
+    console.error(`ERROR: the PDF was not ready after ${WATCHDOG / 1000} s`);
+    process.exit(1);
+}, WATCHDOG).unref();
+
 // Serve the web
 rand_port = Math.floor(Math.random() * 10000) + 10000;
 console.log(`Serving the web on port ${rand_port}...`);
@@ -27,16 +34,23 @@ async function sleep(millis) {
     console.log("Initializing puppeteer...");
     const browser = await puppeteer.launch({
         headless: true, // Legacy (new headless mode times out in GitHub actions)
-        args: ['--no-sandbox', '--disable-setuid-sandbox']
+        timeout: TIMEOUT,
+        // CHROME_PATH: use a browser that is already installed (otherwise the one that puppeteer downloaded)
+        executablePath: process.env.CHROME_PATH || undefined,
+        // (the shared memory of the CI machines is tiny: without this chrome hangs when a page is heavy)
+        args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
     });
     const page = await browser.newPage();
-    page.setViewport({width: 1280, height: 1280});
+    page.setDefaultTimeout(TIMEOUT);
+    await page.setViewport({width: 1280, height: 1280});
 
     console.log("Loading page...");
     await page.goto(
         `http://localhost:${rand_port}${lang != null ? `?lang=${lang}` : ''}#print`,
-        {waitUntil: 'networkidle2'}
+        {waitUntil: 'load', timeout: TIMEOUT}
     );
+    // Then wait for the network to be quiet, but not for ever (analytics and the like are not needed for the PDF)
+    await page.waitForNetworkIdle({idleTime: 1000, timeout: 15 * 1000}).catch(() => console.log("(the network never went quiet: going on)"));
 
     // Delay
     await sleep(1000);
