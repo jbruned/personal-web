@@ -42,3 +42,21 @@ Options All -Indexes
     Order Allow,Deny
     Deny from all
 </Files>
+
+# Cache (needs mod_headers). What has a hash in its URL never changes, so it can be kept for a year: the CSS and the JS
+# (referenced as style.css?<hash>) and the pictures that the build makes (<name>.<hash>.thumb.webp and .view.webp).
+# The other files (pictures, fonts, print.css) are kept for a week, the CVs for an hour, and the pages are always checked.
+<IfModule mod_headers.c>
+    <FilesMatch "^(style\.css|script\.js|strings\.js)$|\.[0-9a-f]{10}\.(thumb|view)\.webp$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+    <FilesMatch "\.(png|jpe?g|webp|gif|ico|svg|woff2?|ttf|eot|css)$">
+        Header setIfEmpty Cache-Control "public, max-age=604800"
+    </FilesMatch>
+    <FilesMatch "\.pdf$">
+        Header set Cache-Control "public, max-age=3600"
+    </FilesMatch>
+    <FilesMatch "\.(html|php)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>

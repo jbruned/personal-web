@@ -41,6 +41,7 @@ Some random features that I think are worth mentioning:
 
 - Most media is lazy-loaded using a custom *JavaScript* implementation. For example, images or videos for the projects are only loaded when the user opens the corresponding modal.
 - Thumbnails are automatically fetched from YouTube or the first image of a post.
+- The pictures of the projects are are referenced by their originals (`assets/portfolio/`, which are not published). Next to each one the build makes a thumbnail and a sharper version in WebP, with a hash in the name, so that they are small and can be cached for a year.
 - The website is fully responsive, which makes it suitable for any device, and also for printing.
 - Most data is stored in *JSON* and *Markdown* files, which makes changes easier and quicker, and avoids redundant and repetitive code. The site is built automatically from these files, along with HTML templates.
 - A PDF version optimized for printing is automatically generated in the *pipeline*, so that I always have the last version available for sharing when necessary.

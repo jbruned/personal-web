@@ -9,6 +9,7 @@ from markdown import markdown
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
+import images
 from common import abort, file_hash, log, INDEX_URL, BLOG_URL, SITEMAP_URL, STRINGS_URL, \
     PROJECTS_FILE_NAME, POSTS_DIR_NAME, TEMPLATES_DIR_NAME, ASSETS_DIR_NAME, DEFAULT_BASE_PATH, \
     SCRIPT_URL, STYLE_URL, SKILLS_FILE_NAME, VERBOSE_INFO, VERBOSE_WARNING, set_log_level
@@ -266,9 +267,9 @@ def build_blog_index(
 
 DEFAULT_LANG = "es" # Lowercase!
 
-def process_project(project: dict) -> dict:
+def process_project(project: dict, base_path: str, used_images: set) -> dict:
     """
-    Process a project's metadata
+    Process a project's metadata. The pictures are replaced by their lighter versions (see images.py)
     """
     if "show" in project and not project["show"]:
         log(f"Skipping project {project['id']} (set as not shown)", VERBOSE_WARNING)
@@ -284,8 +285,11 @@ def process_project(project: dict) -> dict:
         if "youtube" in project["media"]:
             project["thumbnail"] = get_youtube_thumbnail(project["media"])
         else:
-            project["thumbnail"] = project["media"] # TODO: compress image
+            project["thumbnail"] = project["media"]
     project["is_media_iframe"] = "youtube" in project["media"]
+    project["thumbnail"] = images.version_url(project["thumbnail"], "thumb", base_path, used_images)
+    if not project["is_media_iframe"]:
+        project["media"] = images.version_url(project["media"], "view", base_path, used_images)
     project["media"] = project["media"].replace("youtube.com/embed", "youtube-nocookie.com/embed")
     langs = project["strings"].keys()
     # Move the default language to the first position
@@ -353,8 +357,10 @@ def build_index(index_template: str, index_file: str, asset_hashes: callable,
     # Read the projects
     with open(projects_json, "r") as f:
         projects = json.loads(f.read())
-    projects = [process_project(project) for project in projects]
+    base_path, used_images = os.path.dirname(projects_json), set()
+    projects = [process_project(project, base_path, used_images) for project in projects]
     projects = [project for project in projects if project is not None]
+    images.remove_unused(base_path, used_images)
     string_translations = {}
     for project in projects:
         for lang in project["strings"]:

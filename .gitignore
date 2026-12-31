@@ -10,5 +10,7 @@
 **node_modules
 CV_Jorge_Bruned*.pdf
 /assets/fonts/*
+*.thumb.webp
+*.view.webp
 !/assets/fonts/*.json
 **.fontello*

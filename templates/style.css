@@ -709,6 +709,10 @@ header {
     height: 100%;
     width: 100%;
     background-color: rgb(var(--page-bg-rgb));
+    container-type: inline-size;   /* so that the picture (inside) can know the width of the header: cqw */
+}
+.header-bg-picture {
+    height: 100%;
     /* From top to bottom: the fade into the page colour (an ease-in-out curve: zero slope at both ends, so that
        neither where it starts nor where it ends shows as an edge), a half-black layer that dims the picture,
        and the picture. They are plain background layers on purpose: a filter or a mask here makes some
@@ -719,6 +723,11 @@ header {
     background-size: 100% 220px, 100% 100%, cover;
     background-position: bottom, top, top;
     background-repeat: no-repeat;
+    /* The picture is 2200 x 912; the header showed rows 86 to 845 of it (the 2200 x 759 picture that it had before),
+       as "cover" does: as wide as the header, but not narrower than 440 * 2200 / 759 = 1275.36 px. This does the same
+       with the whole picture: that width, and moved up 86 / 2200 of it. */
+    background-size: 100% 220px, 100% 100%, max(100cqw, 1275.3623px) auto;
+    background-position: bottom, top, 50% calc(max(100cqw, 1275.3623px) * -0.0390909);
 }
 .navbar {
     /* Only the colours fade. The items are moved by script.js (navbar_morph), so the layout changes at once */

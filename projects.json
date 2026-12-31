@@ -249,8 +249,7 @@
         "id": "lan",
         "featured": true,
         "cat_id": "hw",
-        "media": "/assets/portfolio/rack-lan_hd.jpg",
-        "thumbnail": "/assets/portfolio/rack-lan.jpg",
+        "media": "/assets/portfolio/rack-lan.jpg",
         "strings": {
             "ES": {
                 "title": "Instalación de red local en naves industriales",
@@ -279,8 +278,7 @@
         "id": "web_fb",
         "featured": true,
         "cat_id": "sw",
-        "media": "/assets/portfolio/web-homepage_hd.jpg",
-        "thumbnail": "/assets/portfolio/web-homepage.jpg",
+        "media": "/assets/portfolio/web-homepage.jpg",
         "strings": {
             "ES": {
                 "title": "Creación, posicionamiento y mantenimiento de web y servidor de correo para PYME",
@@ -313,8 +311,7 @@
     {
         "id": "cctv",
         "cat_id": "hw",
-        "media": "/assets/portfolio/camaras-cctv_hd.jpg",
-        "thumbnail": "/assets/portfolio/camaras-cctv.jpg",
+        "media": "/assets/portfolio/camaras-cctv.jpg",
         "strings": {
             "ES": {
                 "title": "Instalación de red CCTV de vigilancia para una PYME",
@@ -459,8 +456,8 @@
         "id": "kdd_stroke",
         "featured": true,
         "cat_id": "ia",
-        "media": "/assets/portfolio/kdd_hd.jpg",
-        "thumbnail": "/assets/portfolio/kdd.jpg",
+        "media": "/assets/portfolio/kdd.jpg",
+        "thumbnail": "/assets/portfolio/kdd_square.jpg",
         "strings": {
             "ES": {
                 "title": "Explotación de un dataset desbalanceado mediante el proceso KDD",
@@ -488,8 +485,8 @@
     {
         "id": "juegos_red",
         "cat_id": "sw",
-        "media": "/assets/portfolio/juegos-red_hd.jpg",
-        "thumbnail": "/assets/portfolio/juegos-red.jpg",
+        "media": "/assets/portfolio/juegos-red.jpg",
+        "thumbnail": "/assets/portfolio/juegos-red_square.jpg",
         "strings": {
             "ES": {
                 "title": "Implementación de juegos distribuidos en red",

@@ -7,6 +7,8 @@ from hashlib import md5
 import pysftp
 import dotenv
 
+import images
+
 from common import VERBOSE_ALL, VERBOSE_INFO, VERBOSE_NONE, VERBOSE_WARNING, \
     POSTS_DIR_NAME, TEMPLATES_DIR_NAME, PROJECTS_FILE_NAME, SKILLS_FILE_NAME, \
     file_hash, log, set_log_level
@@ -211,6 +213,8 @@ def is_ignored(file: str, ignore: list):
     """
     Check if a file is in the ignore list
     """
+    if images.is_original(file):    # the pictures that have lighter versions: only the versions are published
+        return True
     for ignored in ignore:
         if file.startswith(ignored):
             return True
