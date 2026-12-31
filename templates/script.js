@@ -304,10 +304,12 @@ $(window).on("load", function() {
     }
 
     // The links to the top of the page (the name, the first item of the menu, the round button) scroll there instead
-    // of going to an anchor, so the address does not change
+    // of going to an anchor, and take the section out of the address
     document.querySelectorAll('a[href="#"]').forEach(link => link.addEventListener('click', e => {
         e.preventDefault();
         window.scrollTo({ top: 0, behavior: motion_ok ? 'smooth' : 'auto' });
+        if (window.location.hash)       // no section any more
+            history.pushState(null, '', window.location.pathname + window.location.search);
         link.blur();
     }));
 
