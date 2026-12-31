@@ -1802,16 +1802,23 @@ header {
     }
     .timeline-box-inner .arrow::after {
         content: "";
+    }
+    .timeline-box-inner .arrow::after,
+    .timeline-box-inner .arrow .wash-layer {
         position: absolute;
-        top: 0;
+        inset: 0 auto auto;
+        z-index: auto;
         width: 10px;
         height: 40px;
+        border-radius: 0;
     }
-    .timeline-box-left .arrow::after {
+    .timeline-box-left .arrow::after,
+    .timeline-box-left .arrow .wash-layer {
         left: 0;
         clip-path: polygon(0 0, 100% 50%, 0 100%);
     }
-    .timeline-box-right .arrow::after {
+    .timeline-box-right .arrow::after,
+    .timeline-box-right .arrow .wash-layer {
         left: 2px;
         clip-path: polygon(100% 0, 0 50%, 100% 100%);
     }

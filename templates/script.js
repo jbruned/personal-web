@@ -660,13 +660,18 @@ function on_pointer(card, move, leave, { touch = true } = {}) {
 function press_and_wash(card, e) {
     const r = card.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top,
           size = Math.min(2 * Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)), 320),   // up to the farthest corner
-          layer = document.createElement('span'), wave = document.createElement('span');
-    layer.className = 'wash-layer';
-    wave.className = 'wash';
-    wave.style.cssText = `left: ${x}px; top: ${y}px; width: ${size}px; height: ${size}px`;
-    layer.appendChild(wave);
-    card.appendChild(layer);
-    wave.addEventListener('animationend', () => layer.remove());
+          arrow = card.querySelector('.arrow');
+    // The triangle of the timeline cards is outside of the card: it gets its own piece of the same wash
+    [card, arrow].filter(box => box && box.offsetWidth).forEach(box => {
+        const layer = document.createElement('span'), wave = document.createElement('span');
+        layer.className = 'wash-layer';
+        wave.className = 'wash';
+        layer.appendChild(wave);
+        box.appendChild(layer);
+        const at = layer.getBoundingClientRect();
+        wave.style.cssText = `left: ${e.clientX - at.left}px; top: ${e.clientY - at.top}px; width: ${size}px; height: ${size}px`;
+        wave.addEventListener('animationend', () => layer.remove());
+    });
     card.classList.remove('card-pressed');
     void card.offsetWidth;   // so that a second click restarts the animation
     card.classList.add('card-pressed');
