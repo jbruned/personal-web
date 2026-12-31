@@ -842,6 +842,45 @@ function pull_towards_pointer(card, max, draw) {
     spotlight(card, { pulse: false });
 })();
 
+// The numbers count up and the icons of the certifications are drawn (a little faster) once they are on screen
+const COUNT = { delay: 220, duration: 2200 }, DRAW = { delay: 220, duration: 1700 };
+
+/** Runs `start` once, when most of an element is on screen */
+function when_on_screen(elem, start) {
+    new IntersectionObserver((entries, observer) => {
+        if (!entries.some(e => e.isIntersecting))
+            return;
+        observer.disconnect();
+        start();
+    }, { threshold: 0.6 }).observe(elem);
+}
+
+/**
+ * CERTIFICATIONS: when the block is mostly on screen its icons are drawn, all at the same time, stroke by stroke in the
+ * order of the SVG (each stroke is one element; it takes half of the time and the starts are spread over the other half).
+ */
+(function init_cert_icons() {
+    const list = document.querySelector('#certificaciones ul');
+    if (!list || !motion_ok || !window.IntersectionObserver || !Element.prototype.animate)
+        return;
+    const strokes = Array.from(list.querySelectorAll('.cert-icon')).flatMap(icon => Array.from(icon.children).map((stroke, i, all) => {
+        stroke.setAttribute('pathLength', 1);
+        // the gap is longer than the stroke, and the offset a bit too, so that no round end shows before it starts
+        const drawing = stroke.animate([
+            { strokeDasharray: '1 2', strokeDashoffset: 1.01 },
+            { strokeDasharray: '1 2', strokeDashoffset: 0 }
+        ], {
+            delay: DRAW.delay + DRAW.duration / 2 * i / Math.max(1, all.length - 1),
+            duration: DRAW.duration / 2,
+            easing: 'ease-in-out',
+            fill: 'backwards'
+        });
+        drawing.pause();
+        return drawing;
+    }));
+    when_on_screen(list, () => strokes.forEach(drawing => drawing.play()));
+})();
+
 /**
  * NUMBERS ("In numbers"): when the block is mostly on screen the columns fade up and each number counts from 0 like
  * an odometer, all at the same time. Every digit is a column of 0-9 and the number runs through every value (the last
@@ -853,8 +892,7 @@ function pull_towards_pointer(card, max, draw) {
     const box = document.getElementById('numeros'), list = box && box.querySelector('ul');
     if (!list || !motion_ok || !window.IntersectionObserver)
         return;
-    const FADE = 220, DURATION = 2200,
-          ease = t => 1 - Math.pow(1 - t, 5);   // fast at the start, landing softly
+    const ease = t => 1 - Math.pow(1 - t, 5);   // fast at the start, landing softly
     const items = Array.from(list.children);
     const counters = items.map(li => {
         const el = li.querySelector('.num'), text = el.textContent.trim(), m = /^(\d+)(?:\.(\d+))?(.*)$/.exec(text);
@@ -892,18 +930,15 @@ function pull_towards_pointer(card, max, draw) {
         return { draw, target };
     });
     box.classList.add('fx');
-    new IntersectionObserver((entries, observer) => {
-        if (!entries.some(e => e.isIntersecting))
-            return;
-        observer.disconnect();
+    when_on_screen(list, () => {
         items.forEach((li, i) => {
             li.classList.add('on');
             const c = counters[i];
             if (!c)
                 return;
-            const t0 = performance.now() + FADE;
+            const t0 = performance.now() + COUNT.delay;
             const step = now => {
-                const t = Math.max(0, Math.min(1, (now - t0) / DURATION));
+                const t = Math.max(0, Math.min(1, (now - t0) / COUNT.duration));
                 c.draw(c.target * ease(t));
                 if (t < 1)
                     requestAnimationFrame(step);
@@ -912,7 +947,7 @@ function pull_towards_pointer(card, max, draw) {
             };
             requestAnimationFrame(step);
         });
-    }, { threshold: 0.6 }).observe(list);
+    });
 })();
 
 /**

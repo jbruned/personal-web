@@ -1491,9 +1491,9 @@ header {
     }
     #certificaciones .cert-icon {
         display: block;
-        width: 40px;
-        height: 40px;
-        margin: 0 auto 12px;
+        width: 46px;
+        height: 46px;
+        margin: 0 auto 8px;
         fill: none;
         stroke: #ff9801;
         stroke-width: 1.9;
