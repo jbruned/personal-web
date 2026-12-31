@@ -2958,8 +2958,29 @@ body::-webkit-scrollbar-thumb:hover {
             border-radius: 10px;
             font-size: clamp(12px, 3.7vw, 14px);
         }
+        /* In the corner of the card: the pill is 9px from its side and from its bottom (6px here and the 3px of the
+           picker), and its radius is the one of the card minus those 9px, so the two corners are concentric */
+        #blog > .section-box {
+            padding-bottom: 6px;
+        }
+        #blog :is(.filter-pill, .portfolio-filter) {
+            border-radius: calc(var(--card-radius) - 9px);
+        }
+        #blog .portfolio-filter {
+            padding: 0 clamp(2px, 4.4vw - 12px, 6px);
+        }
         #blog .filter {
-            margin: 0;
+            position: relative;
+            margin: 20px -14px 0;       /* (the card has 20px at the sides; the top one merges with the 16px of the text) */
+            padding-top: 11px;
+        }
+        /* A line between the text and the categories */
+        #blog .filter::before {
+            content: "";
+            position: absolute;
+            inset: 0 15% auto;
+            height: 1px;
+            background: rgba(20, 16, 10, 0.12);
         }
     }
     @media (prefers-reduced-motion: reduce) {
