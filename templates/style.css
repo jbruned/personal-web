@@ -736,7 +736,18 @@ header {
     height: 100%;
     width: 100%;
     background-color: rgb(var(--page-bg-rgb));
+    position: relative;
     container-type: inline-size;   /* so that the picture (inside) can know the width of the header: cqw */
+}
+/* Covers the bottom edge of the picture, which shows as a gray line when it falls between two pixels (zoom, scaling) */
+.header-bg::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 4px;
+    background-color: inherit;
 }
 .header-bg-picture {
     height: 100%;
