@@ -602,6 +602,12 @@ textarea {
     -moz-transition: -moz-transform 400ms ease-out 100ms, opacity 400ms ease-out 100ms;
     transition: transform 400ms ease-out 100ms, opacity 400ms ease-out 100ms;
 }
+/* On a phone the timeline is a single column: its cards come up like the rest instead of from the sides */
+@media (max-width: 600px) {
+    .animate-right, .animate-left {
+        transform: translate(0, 40px);
+    }
+}
 
 /*
  * Navigation
