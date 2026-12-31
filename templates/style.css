@@ -2470,6 +2470,12 @@ section[id] {
     outline: 2px solid #1f242d;
     outline-offset: 2px;
 }
+/* The project windows never scroll as a whole (their text does, inside): while one grows from its card, shrinks back
+   or slides to the next project it reaches beyond the screen for a moment, and a scrolling container would show a
+   scroll bar of its own then */
+.modal[id^="portfolio-details-"] {
+    overflow: hidden;
+}
 .modal .media-container {
     border-top: 1px solid rgba(20, 16, 10, 0.08);
 }
