@@ -169,7 +169,7 @@ const EN = Object.assign({}, generated_strings.en, {
     blog_tag_all: "All",
     blog_tag_updates: "Updates",
     blog_tag_projects: "Projects",
-    blog_tag_interesting: "Interesting topics",
+    blog_tag_topics_of_interest: "Topics of interest",
     more_blog_posts: "More blog posts",
     about_the_author: "About the author",
     print_alert: "An optimized PDF version will be opened"

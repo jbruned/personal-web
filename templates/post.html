@@ -66,7 +66,7 @@
                     <h1>{{ post.title }}</h1>
                     <h2>
                         <span data-string="by">por</span> <a href="/">Jorge Bruned</a>
-                        {% if post.tag %} <span data-string="in">en</span> <a href="/blog#{{ post.tag.url }}">{{ post.tag.name }}</a>{% endif %}
+                        {% if post.tag %} <span data-string="in">en</span> <a href="/blog#{{ post.tag.url }}" data-string="blog_tag_{{ post.tag.id }}">{{ post.tag.name }}</a>{% endif %}
                         {% if post.date %} <span data-string="on">el</span> {{ post.date }}{% endif %}
                     </h2>
                     <div class="post-content">

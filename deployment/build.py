@@ -78,7 +78,7 @@ def parse_content(content: str, picture: callable) -> str:
     content = markdown(content)
     # Add target blank to all links so that they open in a new tab
     # TODO: only do this for external links
-    content = re.sub(r"<a([^>]+)>", r"<a\1 target=\"_blank\">", content)
+    content = re.sub(r"<a([^>]+)>", r'<a\1 target="_blank">', content)
     # If there is any h1, increase all the heading levels by one
     if "<h1>" in content:
         for i in range(6, 0, -1):
@@ -152,12 +152,19 @@ def process_metadata(metadata: dict) -> dict:
         metadata["tag"] = process_tag(metadata["tag"])
     return metadata
 
+# The posts have the tags in English (strings.js has that name, blog_tag_<id>); the pages are in Spanish by default
+BLOG_TAGS_ES = {
+    "Updates": "Novedades",
+    "Topics of interest": "Temas de interés",
+    "Projects": "Proyectos"
+}
+
 def process_tag(tag: str) -> dict:
     """
     Process a tag
     """
     return {
-        "name": tag,
+        "name": BLOG_TAGS_ES.get(tag, tag),
         "id": idify(tag),
         "url": urlify(tag)
     }
