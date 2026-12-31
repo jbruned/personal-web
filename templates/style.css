@@ -757,7 +757,7 @@ header {
        browsers draw the picture in tiles that do not match (visible as squares in Chrome on Linux) */
     background-image: linear-gradient(to bottom, rgba(var(--page-bg-rgb), 0.0000) 0.0%, rgba(var(--page-bg-rgb), 0.0051) 8.3%, rgba(var(--page-bg-rgb), 0.0355) 16.7%, rgba(var(--page-bg-rgb), 0.1035) 25.0%, rgba(var(--page-bg-rgb), 0.2099) 33.3%, rgba(var(--page-bg-rgb), 0.3466) 41.7%, rgba(var(--page-bg-rgb), 0.5000) 50.0%, rgba(var(--page-bg-rgb), 0.6534) 58.3%, rgba(var(--page-bg-rgb), 0.7901) 66.7%, rgba(var(--page-bg-rgb), 0.8965) 75.0%, rgba(var(--page-bg-rgb), 0.9645) 83.3%, rgba(var(--page-bg-rgb), 0.9949) 91.7%, rgba(var(--page-bg-rgb), 1.0000) 100.0%),
                       linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
-                      url('img/bg.jpg');
+                      url('{{ header_picture }}');
     background-size: 100% 220px, 100% 100%, cover;
     background-position: bottom, top, top;
     background-repeat: no-repeat;

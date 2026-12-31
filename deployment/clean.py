@@ -19,8 +19,8 @@ if __name__ == "__main__":
         os.path.join(BASE_PATH, ASSETS_DIR_NAME, "fonts", "*.ttf"),
         os.path.join(BASE_PATH, ASSETS_DIR_NAME, "fonts", "*.eot"),
         os.path.join(BASE_PATH, ASSETS_DIR_NAME, "fonts", "*.svg"),
-        os.path.join(BASE_PATH, ASSETS_DIR_NAME, "portfolio", "*.thumb.webp"),
-        os.path.join(BASE_PATH, ASSETS_DIR_NAME, "portfolio", "*.view.webp"),
+        os.path.join(BASE_PATH, ASSETS_DIR_NAME, "*", "*.thumb.webp"),
+        os.path.join(BASE_PATH, ASSETS_DIR_NAME, "*", "*.view.webp"),
         os.path.join(BASE_PATH, "CV_*.pdf")
     ]:
         for file in glob.glob(file):

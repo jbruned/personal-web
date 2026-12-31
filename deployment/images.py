@@ -1,10 +1,10 @@
 """
-Lighter versions of the pictures of the projects.
+Lighter versions of the pictures of the projects, the blog posts and the header.
 
-A picture of a project is referenced by its original ("/assets/portfolio/cv.jpeg"). From each original the build makes,
-next to it, two WebP files:
-- "thumb": for the cards of the grid;
-- "view": sharper and bigger, for the project window and its zoom.
+A picture is referenced by its original ("/assets/portfolio/cv.jpeg"). From each original the build makes, next to it, up
+to two WebP files:
+- "thumb": for the cards of the grids;
+- "view": sharper and bigger, for the project window, the posts, the full-screen viewer and the header.
 The name of the file has a hash of the original and of the settings (<name>.<hash>.<variant>.webp), so an original
 that does not change keeps its URL (and what the visitors have in their cache), and one that changes gets a new one.
 The generated files are not in the repository (.gitignore) and the originals are not published (publish.py).
@@ -17,7 +17,12 @@ from PIL import Image, ImageOps
 
 from common import ASSETS_DIR_NAME, VERBOSE_INFO, VERBOSE_WARNING, log
 
-PROCESSED_DIRS = [ASSETS_DIR_NAME + "/portfolio"]   # the folders with pictures that get versions (with "/")
+# The folders with pictures that get versions (with "/"), and the single pictures of other folders
+PROCESSED_DIRS = [ASSETS_DIR_NAME + "/portfolio", ASSETS_DIR_NAME + "/blog"]
+HEADER_PICTURE = ASSETS_DIR_NAME + "/img/bg.jpg"
+PROCESSED_FILES = [HEADER_PICTURE]
+VERSION_DIRS = PROCESSED_DIRS + [os.path.dirname(file) for file in PROCESSED_FILES]
+PICTURE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")   # (the blog folder has other things, such as a PDF)
 # Most originals are JPEGs already, so a WebP made from them adds a second round of artifacts: the quality is high
 VARIANTS = {
     "thumb": {"width": 800, "quality": 90},    # a card is at most about 380 px wide: 800 is sharp on a 2x screen
@@ -33,15 +38,17 @@ def is_generated(file: str) -> bool:
 
 
 def is_original(path: str) -> bool:
-    """A file of a folder with versions that is not one of them (the originals are not published)"""
-    folder, name = os.path.split(os.path.normpath(path).replace(os.sep, "/"))
-    return folder in PROCESSED_DIRS and not is_generated(name)
+    """A picture that has versions and is not one of them (the originals are not published)"""
+    path = os.path.normpath(path).replace(os.sep, "/")
+    return path in PROCESSED_FILES or (
+        os.path.dirname(path) in PROCESSED_DIRS and path.lower().endswith(PICTURE_EXTENSIONS) and not is_generated(path)
+    )
 
 
 def is_version(path: str) -> bool:
     """A generated file of a folder with versions"""
     folder, name = os.path.split(os.path.normpath(path).replace(os.sep, "/"))
-    return folder in PROCESSED_DIRS and is_generated(name)
+    return folder in VERSION_DIRS and is_generated(name)
 
 
 def _digest(source: str, variant: str) -> str:
@@ -72,12 +79,12 @@ def _make(source: str, target: str, variant: str):
 
 def version_url(url: str, variant: str, base_path: str, used: set) -> str:
     """
-    The URL of the version of a picture (url: "/assets/<folder>/<name>.<ext>", a picture in a folder of PROCESSED_DIRS).
-    It is made if it does not exist yet. If it is not there (or in another folder) the URL is returned as it is.
+    The URL of the version of a picture (url: "/assets/<folder>/<name>.<ext>", see is_original).
+    It is made if it does not exist yet. If it is not there (or it has no versions) the URL is returned as it is.
     `used` gets the generated file, so that the ones that are not used any more can be removed (remove_unused).
     """
     folder, name = os.path.split(url.lstrip("/"))
-    if folder not in PROCESSED_DIRS:
+    if not is_original(url.lstrip("/")):
         return url
     source = os.path.join(base_path, *folder.split("/"), name)
     if not os.path.isfile(source):
@@ -93,8 +100,8 @@ def version_url(url: str, variant: str, base_path: str, used: set) -> str:
 
 
 def remove_unused(base_path: str, used: set):
-    """Removes the versions that were made before and that no project uses now"""
-    for folder in PROCESSED_DIRS:
+    """Removes the versions that were made before and that nothing uses now"""
+    for folder in VERSION_DIRS:
         folder = os.path.join(base_path, *folder.split("/"))
         for file in os.listdir(folder) if os.path.isdir(folder) else []:
             path = os.path.abspath(os.path.join(folder, file))

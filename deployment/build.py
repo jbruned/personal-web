@@ -22,17 +22,20 @@ JINJA_ENV = Environment(
 def Template(path: str):
     return JINJA_ENV.from_string(path)
 
-def build_blog_post(template: str, content: str, asset_hashes: callable):
+def build_blog_post(template: str, content: str, asset_hashes: callable, picture: callable):
     """
     Build a blog post from a template and content
     - template: post template (in HTML with Jinja2)
     - content: content of the blog post (in Markdown)
     - asset_hashes: callable to compute the function to compute the dictionary of hashes for the assets
+    - picture: callable (url, variant) to get the lighter version of a picture (see images.py)
     """
     # Get the metadata from the markdown comment
     metadata, content = extract_metadata(content)
     metadata = process_metadata(metadata)
-    metadata["content"] = parse_content(content)
+    if metadata.get("thumbnail"):
+        metadata["thumbnail"] = picture(metadata["thumbnail"], "thumb")
+    metadata["content"] = parse_content(content, picture)
     # Return the rendered template
     return Template(template).render(post=metadata, hashes=asset_hashes()), metadata
 
@@ -67,9 +70,9 @@ def extract_metadata(content: str) -> Tuple[dict, str]:
         content = content[:-1]
     return metadata, content
 
-def parse_content(content: str) -> str:
+def parse_content(content: str, picture: callable) -> str:
     """
-    Parse the Markdown content to HTML
+    Parse the Markdown content to HTML. The pictures are replaced by their lighter versions
     """
     # Convert the content from Markdown to HTML
     content = markdown(content)
@@ -81,6 +84,7 @@ def parse_content(content: str) -> str:
         for i in range(6, 0, -1):
             content = content.replace(f"<h{i}>", f"<h{i+1}>")
             content = content.replace(f"</h{i}>", f"</h{i+1}>")
+    content = re.sub(r'(<img[^>]+src=")([^"]+)', lambda m: m[1] + picture(m[2], "view"), content)
     # Replace all iframes tags' src with data-lazy-src
     content = re.sub(r'<iframe([^>]+)src=\\?"([^\\]+)\\?"([^>]+)>', r'<iframe\1data-lazy-src="\2"\3>', content)
     # Replace all img tags' src with data-lazy-src
@@ -158,13 +162,14 @@ def process_tag(tag: str) -> dict:
         "url": urlify(tag)
     }
 
-def build_blog_posts(template_path: str, content_path: str, output_path: str, asset_hashes: callable):
+def build_blog_posts(template_path: str, content_path: str, output_path: str, asset_hashes: callable, picture: callable):
     """
     Build all blog posts from a template and content
     - template: path to the template (HTML with Jinja2)
     - content: path to the Markdown files
     - output_path: route to the build folder
     - asset_hashes: callable to compute the dictionary of hashes for the assets
+    - picture: callable (url, variant) to get the lighter version of a picture (see images.py)
     """
     if not os.path.exists(content_path) or not os.path.isdir(content_path):
         abort("The content path doesn't exist or isn't a directory")
@@ -180,7 +185,7 @@ def build_blog_posts(template_path: str, content_path: str, output_path: str, as
             continue
         with open(os.path.join(content_path, filename), "r") as f:
             content = f.read()
-        rendered, metadata = build_blog_post(template, content, asset_hashes)
+        rendered, metadata = build_blog_post(template, content, asset_hashes, picture)
         if "public" not in metadata or metadata["public"]:
             posts.append(metadata)
             with open(os.path.join(output_path, f"{metadata['url']}.html"), "w") as f:
@@ -221,7 +226,8 @@ def build_blog_index(
     posts: list,
     index_file: str,
     sitemap_file: str,
-    asset_hashes: callable
+    asset_hashes: callable,
+    default_thumbnail: str
 ):
     """
     Build the blog index from a template and content
@@ -231,6 +237,7 @@ def build_blog_index(
     - index_file: path to the output index file
     - sitemap_file: path to the output sitemap file
     - asset_hashes: callable to compute the dictionary of hashes for the assets
+    - default_thumbnail: picture of the posts that have none
     """
     if not os.path.exists(index_template_path) or not os.path.isfile(index_template_path):
         abort("The template path doesn't exist or isn't a file")
@@ -253,6 +260,7 @@ def build_blog_index(
         f.write(Template(template).render(
             posts=posts,
             tags=list(tags.values()),
+            default_thumbnail=default_thumbnail,
             hashes=asset_hashes()
         ))
     log("Built index")
@@ -267,7 +275,7 @@ def build_blog_index(
 
 DEFAULT_LANG = "es" # Lowercase!
 
-def process_project(project: dict, base_path: str, used_images: set) -> dict:
+def process_project(project: dict, picture: callable) -> dict:
     """
     Process a project's metadata. The pictures are replaced by their lighter versions (see images.py)
     """
@@ -287,9 +295,9 @@ def process_project(project: dict, base_path: str, used_images: set) -> dict:
         else:
             project["thumbnail"] = project["media"]
     project["is_media_iframe"] = "youtube" in project["media"]
-    project["thumbnail"] = images.version_url(project["thumbnail"], "thumb", base_path, used_images)
+    project["thumbnail"] = picture(project["thumbnail"], "thumb")
     if not project["is_media_iframe"]:
-        project["media"] = images.version_url(project["media"], "view", base_path, used_images)
+        project["media"] = picture(project["media"], "view")
     project["media"] = project["media"].replace("youtube.com/embed", "youtube-nocookie.com/embed")
     langs = project["strings"].keys()
     # Move the default language to the first position
@@ -332,7 +340,7 @@ def get_static_string(string: dict, name: str) -> dict:
     }
     
 
-def build_index(index_template: str, index_file: str, asset_hashes: callable,
+def build_index(index_template: str, index_file: str, asset_hashes: callable, picture: callable,
                 projects_json: str, skills_json: str,
                 strings_template: str, strings_file: str,
                 script_template: str, script_file: str,
@@ -342,6 +350,7 @@ def build_index(index_template: str, index_file: str, asset_hashes: callable,
     - index_template: path to the template (HTML with Jinja2)
     - index_file: path to the output index file
     - asset_hashes: callable to compute the dictionary of hashes
+    - picture: callable (url, variant) to get the lighter version of a picture (see images.py)
     - projects_json: path to the projects JSON file
     - skills_json: path to the skills JSON file
     - strings_template: path to the strings template (JS with Jinja2)
@@ -357,10 +366,8 @@ def build_index(index_template: str, index_file: str, asset_hashes: callable,
     # Read the projects
     with open(projects_json, "r") as f:
         projects = json.loads(f.read())
-    base_path, used_images = os.path.dirname(projects_json), set()
-    projects = [process_project(project, base_path, used_images) for project in projects]
+    projects = [process_project(project, picture) for project in projects]
     projects = [project for project in projects if project is not None]
-    images.remove_unused(base_path, used_images)
     string_translations = {}
     for project in projects:
         for lang in project["strings"]:
@@ -401,7 +408,10 @@ def build_index(index_template: str, index_file: str, asset_hashes: callable,
         f.write(Template(script_template).render(hashes=asset_hashes()))
     style_template = open(style_template, "r").read()
     with open(style_file, "w") as f:
-        f.write(Template(style_template).render(hashes=asset_hashes()))
+        f.write(Template(style_template).render(
+            hashes=asset_hashes(),
+            header_picture=picture(f"/{images.HEADER_PICTURE}", "view")
+        ))
     # Build the index file
     index_template = open(index_template, "r").read()
     with open(index_file, "w") as f:
@@ -444,12 +454,16 @@ def build(BASE_PATH: str):
             for name, path in asset_paths.items()
             if os.path.exists(path)
         }
+    used_pictures = set()
+    def picture(url: str, variant: str) -> str:
+        return images.version_url(url, variant, BASE_PATH, used_pictures)
     # Build
     log("Building index...", header=True)
     build_index(
         os.path.join(TEMPLATES_FOLDER, INDEX_TEMPLATE),
         os.path.join(OUTPUT_FOLDER, INDEX_URL),
         asset_hashes,
+        picture,
         os.path.join(BASE_PATH, PROJECTS_FILE_NAME),
         os.path.join(BASE_PATH, SKILLS_FILE_NAME),
         os.path.join(TEMPLATES_FOLDER, STRINGS_TEMPLATE),
@@ -464,7 +478,8 @@ def build(BASE_PATH: str):
         os.path.join(TEMPLATES_FOLDER, POST_TEMPLATE),
         POSTS_FOLDER,
         os.path.join(OUTPUT_FOLDER, BLOG_URL),
-        asset_hashes
+        asset_hashes,
+        picture
     )
     log("Building blog index...", header=True)
     build_blog_index(
@@ -473,8 +488,10 @@ def build(BASE_PATH: str):
         posts,
         os.path.join(OUTPUT_FOLDER, f"{BLOG_URL}.html"),
         os.path.join(OUTPUT_FOLDER, SITEMAP_URL),
-        asset_hashes
+        asset_hashes,
+        picture(f"/{images.HEADER_PICTURE}", "view")
     )
+    images.remove_unused(BASE_PATH, used_pictures)
     log("Done!", header=True)
 
 if __name__ == "__main__":

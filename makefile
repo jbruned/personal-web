@@ -24,7 +24,8 @@ pdf:
 	@cd deployment && cd pdf && for lang in 'en' 'es'; do \
 		echo "> Rendering $$lang"; \
 		node web2pdf.js $$lang || exit 1; \
-	done
+	done; \
+	python compress.py ../../CV_Jorge_Bruned_*.pdf
 publish:
 	@echo "Publishing build..."
 	cd deployment && python publish.py -v
