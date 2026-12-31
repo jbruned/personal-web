@@ -968,10 +968,13 @@ function when_on_screen(elem, start) {
  * - The open project is in the URL (#project_id): its link can be copied, and the back button closes it instead of
  *   leaving the page. Opening adds a history entry; closing with the button or by clicking outside goes back to it.
  * - The markup has no Bootstrap "fade", so they open and close at once and are animated here: the window grows from
- *   the card that was clicked (a clip the size of the card, moved onto it, that opens up to the whole window) and
- *   shrinks back into it, with the backdrop fading along. Without a card (link, back button) it just fades.
- * - Previous and next project, in the order of the current filter: in the footer on phones (the window is full
- *   screen there) and, on desktop, one pair next to the windows at a fixed height that is inside every one of them.
+ *   the card or the timeline button that was clicked (a clip of its size, moved onto it, that opens up to the whole
+ *   window) and shrinks back into it, with the backdrop fading along. Opened from a link it just fades in.
+ * - The page behind does not scroll while a window is open, and closing always ends on something that can be seen: the
+ *   button of the timeline, or the card of the project, which is brought into view if it is not (see reveal()).
+ * - Previous and next project, in the order of the current filter: in the footer on phones (the window is full screen
+ *   there) and, on desktop, one pair next to the windows at a fixed height that is inside every one of them. Not when
+ *   it was opened from the timeline (the .from-timeline class): that button is about one project.
  */
 const project_windows = (function init_project_windows() {
     const MOVE = 520, MOVE_EASE = 'cubic-bezier(0.55, 0, 0.2, 1)',   // slow at both ends: it is also played backwards
@@ -985,7 +988,9 @@ const project_windows = (function init_project_windows() {
           content_of = modal => modal.querySelector('.modal-content'),
           card_of = modal => document.querySelector(`.project-more[data-bs-target="#${modal.id}"]`).closest('.grid-box'),
           on_screen = card => { const r = card.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
-    let origin_card = null,          // the card that was clicked to open the window
+    const from_timeline = modal => modal.classList.contains('from-timeline');
+    let origin = null,               // the card or the timeline button that was clicked to open the window
+        opened_from = null,          // the same, while that window is open: it goes back there
         opening_from_url = false,    // the page was loaded with the project in the hash: that entry is already there
         closing_from_history = false,
         navigating = false,          // going to the previous or next project: the entry is replaced, not added
@@ -995,11 +1000,69 @@ const project_windows = (function init_project_windows() {
         closing = false,             // our closing animation is running
         closing_done = false;        // ... and has finished: now Bootstrap can hide the window
 
+    /**
+     * The page behind keeps its place: the wheel, a finger and the keys only move what can scroll inside the window.
+     * (Without overflow: hidden, which takes the scroll bar away and moves the page sideways.) The listeners are only
+     * there while a window is open: the ones that can cancel a scroll make every scroll of the page wait for them.
+     */
+    const KEYS = { ArrowUp: -0.1, ArrowDown: 0.1, PageUp: -0.9, PageDown: 0.9, ' ': 0.9, Home: -1e4, End: 1e4 };   // in heights of the text
+    let page_y = 0, touch_y = 0;
+    function can_scroll(target, dy) {
+        for (let el = target.closest('.modal') && target; el && !el.matches('.modal'); el = el.parentElement)
+            if (/auto|scroll/.test(getComputedStyle(el).overflowY)
+                    && (dy < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1))
+                return true;
+        return false;
+    }
+    function keep_page(e, dy) {
+        if (dy && e.cancelable && !can_scroll(e.target, dy))
+            e.preventDefault();
+    }
+    function scroll_page(y) {
+        window.scrollTo({ top: y, behavior: 'instant' });
+        page_y = window.scrollY;
+    }
+    const lock_listeners = {
+        wheel: e => e.ctrlKey || keep_page(e, e.deltaY),            // (ctrl: zoom)
+        touchstart: e => touch_y = e.touches[0].clientY,
+        touchmove: e => e.touches.length > 1 || keep_page(e, touch_y - e.touches[0].clientY),
+        keydown: e => {
+            const modal = open_project();
+            if (!modal || !(e.key in KEYS) || e.altKey || e.ctrlKey || e.metaKey || (e.key === ' ' && e.target.closest('button, a')))
+                return;
+            e.preventDefault();
+            const body = modal.querySelector('.modal-body'), dir = e.key === ' ' && e.shiftKey ? -1 : 1;
+            body.scrollBy({ top: dir * KEYS[e.key] * body.clientHeight, behavior: motion_ok ? 'smooth' : 'auto' });
+        },
+        // whatever else moves it (dragging its scroll bar, a video that passes the wheel on)
+        scroll: () => Math.abs(window.scrollY - page_y) > 1 && scroll_page(page_y),
+        resize: () => page_y = window.scrollY
+    };
+    function lock_page(on) {
+        page_y = window.scrollY;
+        Object.keys(lock_listeners).forEach(type =>
+            window[on ? 'addEventListener' : 'removeEventListener'](type, lock_listeners[type], { passive: false }));
+    }
+    // Bootstrap gives the focus back to the button that opened the window: that must not scroll either
+    document.querySelectorAll('.project-more, .project-link').forEach(btn =>
+        btn.focus = () => HTMLElement.prototype.focus.call(btn, { preventScroll: true }));
+
+    /** Scrolls the page, only as much as needed, so that the card of a project is whole on screen */
+    function reveal(modal) {
+        const r = card_of(modal).getBoundingClientRect(), navbar = document.querySelector('.navbar'), MARGIN = 16,
+              top = (navbar ? navbar.getBoundingClientRect().bottom : 0) + MARGIN, bottom = window.innerHeight - MARGIN;
+        if (!r.height)      // the current filter hides it
+            return;
+        const move = r.top < top ? r.top - top : r.bottom > bottom ? Math.min(r.bottom - bottom, r.top - top) : 0;
+        if (move)
+            scroll_page(window.scrollY + move);
+    }
+
     // In the capture phase of the window: Bootstrap opens the window in the capture phase of the document
     window.addEventListener('click', e => {
-        const btn = e.target.closest && e.target.closest('.project-more');
+        const btn = e.target.closest && e.target.closest('.project-more, .project-link');
         if (btn) {
-            origin_card = btn.closest('.grid-box');
+            origin = btn.closest('.grid-box') || btn;
             opened_by_pointer = last_pointer;
         }
     }, true);
@@ -1023,15 +1086,15 @@ const project_windows = (function init_project_windows() {
               cx = mr.left + mr.width / 2, cy = mr.top + mr.height / 2,
               ox = cx - m.left, oy = cy - m.top,                                      // the centre, inside the window
               half_w = c.width / k / 2, half_h = c.height / k / 2,
-              radius = parseFloat(getComputedStyle(card).borderTopLeftRadius) / k,
-              origin = `${ox}px ${oy}px`;
+              radius = Math.min(parseFloat(getComputedStyle(card).borderTopLeftRadius) / k, half_w, half_h),   // (a pill says 999px)
+              transformOrigin = `${ox}px ${oy}px`;
         return [
             { clipPath: `inset(${oy - half_h}px ${m.width - ox - half_w}px ${m.height - oy - half_h}px ${ox - half_w}px round ${radius}px)`,
               transform: `translate(${c.left + c.width / 2 - cx}px, ${c.top + c.height / 2 - cy}px) scale(${k})`,
-              transformOrigin: origin, opacity: 0 },
-            { opacity: 1, offset: 0.12 },
+              transformOrigin, opacity: 0 },
+            { opacity: 1, offset: card.matches('.project-link') ? 0.3 : 0.12 },   // a button does not look like the picture: slower
             { clipPath: `inset(0px round ${getComputedStyle(content).borderTopLeftRadius})`, transform: 'none',
-              transformOrigin: origin, opacity: 1 }
+              transformOrigin, opacity: 1 }
         ];
     }
 
@@ -1054,7 +1117,7 @@ const project_windows = (function init_project_windows() {
     }
     function step(modal, dir) {
         const id = neighbours(modal)[dir];
-        if (id && !closing)
+        if (id && !closing && !from_timeline(modal))
             go_to(modal, id, dir);
     }
     function nav_button(className, dir, icon, from) {
@@ -1100,7 +1163,7 @@ const project_windows = (function init_project_windows() {
             btn.style.left = (btn.dataset.dir < 0 ? left - GAP - SIDE_W : right + GAP) + 'px';
         });
     };
-    const show_side = on => side_nav.forEach(btn => btn.classList.toggle('on', on));
+    const show_side = on => side_nav.forEach(btn => btn.classList.toggle('on', on && !from_timeline(open_project())));
     window.addEventListener('resize', place_side);
     window.addEventListener('keydown', e => {
         const modal = open_project();
@@ -1111,12 +1174,20 @@ const project_windows = (function init_project_windows() {
     });
 
     $(projects).on('show.bs.modal', function() {
-        const hash = '#' + project_of(this), state = { project: project_of(this) };
+        this.classList.toggle('from-timeline', !navigating && !!origin && origin.matches('.project-link'));
+        if (!navigating)
+            lock_page(true);
+        const project = project_of(this), hash = '#' + project;
         if (window.location.hash !== hash) {
+            // "added": the window has its own history entry, so closing goes back (a direct link has none to go back to)
             if (opening_from_url || navigating)
-                history.replaceState(state, '', hash);
-            else
-                history.pushState(state, '', hash);
+                history.replaceState({ project, added: !!history.state && !!history.state.added }, '', hash);
+            else {
+                // closing goes back to the current entry: the browser must not scroll to where the page was then
+                history.scrollRestoration = 'manual';
+                history.pushState({ project, added: true }, '', hash);
+                history.scrollRestoration = 'auto';
+            }
         }
         const next = neighbours(this), strings = translations[curr_lang()];
         [...this.querySelectorAll('.project-nav'), ...side_nav].forEach(btn => {
@@ -1125,9 +1196,12 @@ const project_windows = (function init_project_windows() {
         });
     });
     $(projects).on('shown.bs.modal', function() {
-        const card = origin_card, content = content_of(this),
+        const card = origin, content = content_of(this),
               from_card = !navigating && card && motion_ok && on_screen(card);
-        origin_card = null;
+        opened_from = navigating ? null : origin;    // after going to another project, that one's card
+        origin = null;
+        if (!opened_from)
+            reveal(this);
         place_side();               // before the animation moves the window
         if (navigating) {
             [...content.children].filter(el => !el.classList.contains('modal-footer')).forEach(el =>
@@ -1152,14 +1226,20 @@ const project_windows = (function init_project_windows() {
         show_side(true);
     });
     $(projects).on('hide.bs.modal', function(e) {
-        if (closing_done || navigating || !motion_ok)
+        if (closing_done || navigating)
+            return;
+        if (closing) {
+            e.preventDefault();
+            return;
+        }
+        if (!from_timeline(this))
+            reveal(this);
+        if (!motion_ok)
             return;
         e.preventDefault();         // the window stays until its closing animation ends
-        if (closing)
-            return;
         closing = true;
         show_side(false);
-        const card = card_of(this), content = content_of(this),
+        const card = opened_from || card_of(this), content = content_of(this),
               to_card = on_screen(card), duration = to_card ? MOVE : FADE,
               backdrop = document.querySelector('.modal-backdrop'),
               fading = backdrop && backdrop.animate([{ opacity: 0.5 }, { opacity: 0 }], { duration, easing: 'ease-in-out', fill: 'forwards' });
@@ -1178,14 +1258,17 @@ const project_windows = (function init_project_windows() {
         content_of(this).getAnimations().forEach(a => a.cancel());
         if (navigating)
             return;
+        lock_page(!!open_project());    // (the back and forward buttons can open another one before this one is gone)
+        if (!opened_by_pointer && !opened_from)     // Bootstrap only does it for the project that was opened first
+            card_of(this).querySelector('.project-more').focus();
         // Bootstrap gives the focus back to the button that opened the window; after the mouse it would only
-        // leave the card looking hovered (a keyboard user keeps their place)
+        // leave the card or the button looking hovered (a keyboard user keeps their place)
         if (opened_by_pointer)
-            setTimeout(() => document.activeElement.closest('.grid-box') && document.activeElement.blur());
+            setTimeout(() => document.activeElement.closest('.grid-box, .project-link') && document.activeElement.blur());
         show_side(false);
         if (closing_from_history)
             closing_from_history = false;
-        else if (history.state && history.state.project === project_of(this))
+        else if (history.state && history.state.added && history.state.project === project_of(this))
             history.back();
         else if (window.location.hash === '#' + project_of(this))
             history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -1193,6 +1276,8 @@ const project_windows = (function init_project_windows() {
     window.addEventListener('popstate', () => {
         const id = history.state && history.state.project,
               open = open_project();
+        if (!id)
+            setTimeout(() => history.scrollRestoration = 'auto', 300);   // (once this step back is over)
         if (open && (!id || project_of(open) !== id)) {
             closing_from_history = true;
             $(open).modal('hide');
@@ -1205,6 +1290,7 @@ const project_windows = (function init_project_windows() {
     return {
         open_from_url(modal) {
             opening_from_url = true;
+            opened_by_pointer = true;       // nobody was at a button: the focus does not go to one on closing
             $(modal).modal('show');
             opening_from_url = false;
         }

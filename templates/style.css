@@ -3148,8 +3148,15 @@ body::-webkit-scrollbar-thumb:hover {
     .project-nav-side {
         display: none;
     }
+    /* Opened from the timeline: only that project */
+    .modal.from-timeline .project-nav-foot, .modal.from-timeline .project-footer.nav-only {
+        display: none;
+    }
+    .modal.from-timeline .project-footer {
+        justify-content: center;
+    }
     @media (min-width: 768px) {
-        .project-footer {
+        .project-footer, .modal.from-timeline .project-footer {
             justify-content: flex-end;
         }
         .project-footer.nav-only, .project-nav-foot {
