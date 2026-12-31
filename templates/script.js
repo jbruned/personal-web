@@ -120,7 +120,7 @@ function translate(lang = 'en') {
  * change half of its words, and so do the icons and the placeholder that sit in the middle of that text. Not the
  * language switch itself, nor my name, nor the years of the timeline. Text that is not visible (below the fold,
  * shown only on hover, still revealing itself) just changes.
- * What changes place or size because of the words (the menu icons, the height of the timeline cards) glides to
+ * What changes place or size because of the words (menu icons, category picker, height of the timeline cards) glides to
  * its new place instead of jumping.
  */
 const SWITCH = { out: 170, in: 300, spread: 160, blur: '6px', glide: 340 };   // ms, ms, ms from top to bottom of the screen, px, ms
@@ -193,10 +193,16 @@ async function switch_language(lang) {
           cards = Array.from(document.querySelectorAll('.timeline-box-inner')),
           at = new Map(icons.map(i => [i, i.getBoundingClientRect()])),
           tall = new Map(cards.map(c => [c, c.getBoundingClientRect().height])),
+          tabs = Array.from(document.querySelectorAll('.portfolio-filter')),
+          wide = new Map(tabs.map(t => [t, t.getBoundingClientRect().width])),
+          pill = document.querySelector('.filter-pill'),
+          pillWas = pill && { left: pill.offsetLeft + 'px', width: pill.offsetWidth + 'px' },
           bar = document.querySelector('.nav-indicator'),
           barWas = bar && bar.getClientRects().length ? bar.getBoundingClientRect() : null;
     if (barWas)
         bar.style.transition = 'none';   // the underline is carried by the glide below, not by its own transition
+    if (pill)
+        pill.style.transition = 'none';  // the same
     translate(lang);
     const glides = [];
     const glide = { duration: SWITCH.glide, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
@@ -217,10 +223,17 @@ async function switch_language(lang) {
         if (Math.abs(was - now) > 1)
             glides.push(go(c, [{ height: was + 'px' }, { height: now + 'px' }], glide));
     });
+    // The categories of the grid, and with them the picker, which is as wide as they are
+    const widths = tabs.map(t => t.getBoundingClientRect().width);   // (all measured before the first one moves)
+    if (pill)
+        glides.push(go(pill, [pillWas, { left: pill.offsetLeft + 'px', width: pill.offsetWidth + 'px' }], glide));
+    tabs.forEach((t, i) => glides.push(go(t, [{ flex: 'none', width: wide.get(t) + 'px' }, { flex: 'none', width: widths[i] + 'px' }], glide)));
     await Promise.allSettled(glides.concat(blur([{ opacity: 0, filter: `blur(${SWITCH.blur})` }, { opacity: 1, filter: 'blur(0)' }], SWITCH.in, 'ease-out', true)));
     if (switching !== job)
         return;
     job.animations.forEach(a => a.cancel());
+    if (pill)
+        pill.style.transition = '';
     switching = null;
 }
 
@@ -656,13 +669,46 @@ function on_pointer(card, move, leave, { touch = true } = {}) {
     ['touchend', 'touchcancel'].forEach(type => card.addEventListener(type, leave, { passive: true }));
 }
 
-/** A click or tap: the card dips and springs back, and a soft wash of colour spreads from the point */
-function press_and_wash(card, e) {
+/**
+ * Pressing a card: while it is held it dips and a soft wash of colour comes out of the point; when it is released it
+ * springs back and the wash spreads and fades. If it turns into something else (a scroll, a drag, selecting text) the
+ * wash fades where it is, at once. `wash: false`: only the dip (the cards that are a picture).
+ */
+const PRESS = { dip: 0.99, down: 120, up: 450, held: 0.5, grow: 500, spread: 800,
+                slop: 8,            // px that the pointer can move in a click
+                touch_wait: 70 };   // ms that a finger has to stay, so that the cards do not react to a scroll
+function press_effect(card, { wash = true } = {}) {
+    const ends = ['pointermove', 'pointerup', 'pointercancel'];
+    card.addEventListener('pointerdown', e => {
+        if (!e.isPrimary || e.button !== 0)
+            return;
+        let release = null;
+        const press = () => { release = press_and_wash(card, e, wash); },
+              wait = e.pointerType === 'touch' ? setTimeout(press, PRESS.touch_wait) : press();
+        const end = up => {
+            if (up.pointerId !== e.pointerId)
+                return;
+            const dragged = Math.hypot(up.clientX - e.clientX, up.clientY - e.clientY) > PRESS.slop;
+            if (up.type === 'pointermove' && !dragged)
+                return;
+            ends.forEach(type => window.removeEventListener(type, end, true));
+            clearTimeout(wait);
+            const clicked = up.type === 'pointerup' && !dragged;
+            if (clicked && !release)   // a quick tap
+                press();
+            if (release)
+                release(clicked);
+        };
+        ends.forEach(type => window.addEventListener(type, end, true));
+    });
+}
+/** The part of holding it. Returns the function that ends it (true: with a click) */
+function press_and_wash(card, e, wash) {
     const r = card.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top,
           size = Math.min(2 * Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)), 320),   // up to the farthest corner
           arrow = card.querySelector('.arrow');
     // The triangle of the timeline cards is outside of the card: it gets its own piece of the same wash
-    [card, arrow].filter(box => box && box.offsetWidth).forEach(box => {
+    const waves = (wash ? [card, arrow] : []).filter(box => box && box.offsetWidth).map(box => {
         const layer = document.createElement('span'), wave = document.createElement('span');
         layer.className = 'wash-layer';
         wave.className = 'wash';
@@ -670,25 +716,27 @@ function press_and_wash(card, e) {
         box.appendChild(layer);
         const at = layer.getBoundingClientRect();
         wave.style.cssText = `left: ${e.clientX - at.left}px; top: ${e.clientY - at.top}px; width: ${size}px; height: ${size}px`;
-        wave.addEventListener('animationend', () => layer.remove());
+        return wave;
     });
-    card.classList.remove('card-pressed');
-    void card.offsetWidth;   // so that a second click restarts the animation
-    card.classList.add('card-pressed');
-    const done = event => {   // (the animations of what is inside the card bubble up too: only its own counts)
-        if (event.target !== card)
-            return;
-        card.classList.remove('card-pressed');
-        card.removeEventListener('animationend', done);
+    const easing = 'cubic-bezier(0.15, 0.55, 0.3, 1)', fill = 'forwards',
+          dip = card.animate([{ scale: 1 }, { scale: PRESS.dip }], { duration: PRESS.down, easing: 'ease-out', fill });
+    waves.forEach(wave => wave.animate([{ scale: 0 }, { scale: PRESS.held }], { duration: PRESS.grow, easing, fill }));
+    return clicked => {
+        card.animate([{ scale: getComputedStyle(card).scale }, { scale: 1 }], { duration: PRESS.up, easing: 'cubic-bezier(0.3, 1.5, 0.5, 1)' });
+        dip.cancel();
+        waves.forEach(wave => {
+            const now = getComputedStyle(wave).scale;
+            wave.animate([{ scale: now, opacity: 1 }, { scale: clicked ? 1 : now, opacity: 0 }], { duration: clicked ? PRESS.spread : PRESS.up, easing, fill })
+                .onfinish = () => wave.parentElement.remove();
+        });
     };
-    card.addEventListener('animationend', done);
 }
 
 /** Tells the CSS where the pointer is in the card (--mx, --my) and whether it is over it (--spot) */
 /** `also(e)` is called with every move; `pulse` is the click animation, only for the cards that have little else going on */
 function spotlight(card, { also = null, pulse = true } = {}) {
     if (pulse && motion_ok)
-        card.addEventListener('click', e => press_and_wash(card, e));
+        press_effect(card);
     on_pointer(card, e => {
         const r = card.getBoundingClientRect();
         card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
@@ -830,6 +878,7 @@ function pull_towards_pointer(card, max, draw) {
     document.querySelectorAll('#portfolio .grid-box, #blog .grid-box').forEach(card => {
         const { release } = pull_towards_pointer(card, PULL, p => card.style.setProperty('--card-t', offset(p, PULL)));
         releases.push(release);
+        press_effect(card, { wash: false });
     });
     document.querySelectorAll('.portfolio-filter').forEach(btn => btn.addEventListener('click', () => releases.forEach(r => r())));
 })();
