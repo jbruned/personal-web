@@ -55,3 +55,5 @@ Some random features that I think are worth mentioning:
 
 The author of this piece of software is Jorge Bruned. As per the [license](/LICENSE), you are allowed to fork, use and modify the source code, as long as you make the modifications public (open source) and keep all of the attributions to the original author unaltered (including those in the GUI; i.e., the webpage).
 
+The Open Sans font (`assets/open-sans`) is not covered by it: it is distributed under the [SIL Open Font License 1.1](/assets/open-sans/OFL.txt).
+
