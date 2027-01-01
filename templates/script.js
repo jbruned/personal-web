@@ -1717,6 +1717,17 @@ let navbar_morph = change => change();
     const activeItem = () => items.find(li => li.querySelector('.nav-link.active')) || null;
     let hovered = null;
     const BAR_GAP = 7;   // px between the text and the bar
+    // Source code and download are an icon whose text slides out (.open). Once there is one, it stays until the pointer
+    // leaves the navbar or the other one takes its place: they move at the same time, so the rest of the menu hardly moves
+    const reveals = Array.from(list.querySelectorAll('.nav-link-reveal'));
+    const text_width = link => Math.ceil(link.querySelector('.nav-reveal > span').getBoundingClientRect().width);
+    const reveal_width = link => link.classList.contains('open') ? text_width(link) : 0;
+    const measure_reveals = () => reveals.forEach(link => link.style.setProperty('--reveal-width', text_width(link) + 'px'));
+    const reveal = link => {
+        measure_reveals();
+        reveals.forEach(l => l.classList.toggle('open', l === link));
+        place();
+    };
     // Where the text of an item is, in px from the top left of the list: the box of its letters, not the line box
     // (which has padding and leading) nor the icon next to it. Both rects are read in the same frame, so a
     // transform on a parent cancels out.
@@ -1724,12 +1735,17 @@ let navbar_morph = change => change();
         const link = li.querySelector('.nav-link');
         const label = link && Array.from(link.children).find(c => c.tagName === 'SPAN' && c.textContent.trim() && c.getClientRects().length);
         const range = document.createRange();
-        range.selectNodeContents(label || link.querySelector('i') || link);
+        // (the words alone: the texts that slide out have a gap before them, inside the label)
+        range.selectNodeContents(label && label.querySelector('[data-string]') || label || link.querySelector('i') || link);
         const rects = Array.from(range.getClientRects()).filter(r => r.width && r.height);
         const box = rects.length ? rects : [li.getBoundingClientRect()];
         const origin = list.getBoundingClientRect();
+        // The texts that slide out or in before this item push it: what they still have to move is counted already, so
+        // that the bar goes straight to where the item will be
+        const pushed = reveals.filter(l => l !== link && l.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING)
+                              .reduce((sum, l) => sum + reveal_width(l) - l.querySelector('.nav-reveal').offsetWidth, 0);
         return {
-            x: (Math.min(...box.map(r => r.left)) + Math.max(...box.map(r => r.right))) / 2 - origin.left,
+            x: (Math.min(...box.map(r => r.left)) + Math.max(...box.map(r => r.right))) / 2 - origin.left + pushed,
             bottom: Math.max(...box.map(r => r.bottom)) - origin.top
         };
     };
@@ -1776,29 +1792,16 @@ let navbar_morph = change => change();
     list.addEventListener('pointerleave', () => { hovered = null; place(); });
     list.addEventListener('focusout', () => { hovered = null; place(); });
 
-    // Source code and download are an icon whose text slides out (.open). It stays for a moment after the pointer leaves,
-    // and going to the one next to it, a text takes the place of the other: they get the same width, so that nothing
-    // moves away from the pointer
-    const reveals = Array.from(list.querySelectorAll('.nav-link-reveal')), REVEAL_STAYS = 500;   // ms
-    let hide_timer = 0;
-    const measure_reveals = () => list.style.setProperty('--reveal-width',
-        Math.max(0, ...reveals.map(link => Math.ceil(link.querySelector('.nav-reveal > span').getBoundingClientRect().width))) + 'px');
-    list.addEventListener('focusin', measure_reveals);
     reveals.forEach(link => {
-        link.addEventListener('pointerenter', () => {
-            clearTimeout(hide_timer);
-            measure_reveals();
-            reveals.forEach(l => l.classList.toggle('open', l === link));
-        });
-        link.addEventListener('pointerleave', () => {
-            clearTimeout(hide_timer);
-            hide_timer = setTimeout(() => reveals.forEach(l => l.classList.remove('open')), REVEAL_STAYS);
-        });
+        link.addEventListener('pointerenter', () => reveal(link));
+        link.addEventListener('focus', () => link.matches(':focus-visible') && reveal(link));
+        link.addEventListener('blur', () => nav.matches(':hover') || reveal(null));
     });
+    nav.addEventListener('pointerleave', () => reveal(null));
     if (window.ResizeObserver)
         new ResizeObserver(place).observe(list);    // language switch, the bar changing height when scrolling...
     window.addEventListener('resize', place);
-    window.addEventListener('relayout', place);   // sent by switch_language(), once the new words are in
+    window.addEventListener('relayout', () => { measure_reveals(); place(); });   // sent by switch_language(), once the new words are in
     if (nav)
         nav.addEventListener('transitionend', place);
     if (document.fonts !== undefined)

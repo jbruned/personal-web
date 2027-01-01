@@ -384,8 +384,8 @@ textarea {
         line-height: 1.4;
         translate: 0 -1px;  /* level with the other items */
     }
-    .nav-link-reveal:is(.open, :focus-visible) .nav-reveal {
-        width: var(--reveal-width, auto);   /* that of the longest text (script.js) */
+    .nav-link-reveal.open .nav-reveal {
+        width: var(--reveal-width, auto);   /* that of its text (script.js) */
         opacity: 1;
     }
 }
