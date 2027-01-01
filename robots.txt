@@ -3,4 +3,7 @@ Disallow: /
 Allow: /$
 Allow: /blog
 Allow: /blog/
+Allow: /favicon.ico
+Allow: /assets/img/favicon.ico
+Allow: /assets/img/icon-
 Sitemap: https://jorgebruned.com/sitemap.xml

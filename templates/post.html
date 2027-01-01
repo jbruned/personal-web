@@ -10,7 +10,9 @@
     <meta name="author" content="Jorge Bruned">
     <meta name="canonical" content="https://jorgebruned.com/blog/{{ post.url }}">
     <title>{{ post.title }} | Jorge Bruned</title>
-    <link rel="shortcut icon" type="image/ico" href="/assets/img/favicon.ico?{{ hashes.icon|default('') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/icon-192.png">
+    <link rel="icon" sizes="48x48" href="/assets/img/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/img/icon-180.png">
     <!-- What shows first: the text font and the header picture (phones only see its centre, so they get a cropped one) -->
     <link rel="preload" as="font" type="font/woff2" href="/assets/open-sans/open-sans-v44.woff2" crossorigin>
     <link rel="preload" as="image" href="{{ header_pictures.phone }}" media="(max-width: 767px)" fetchpriority="high">

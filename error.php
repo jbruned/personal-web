@@ -49,7 +49,7 @@ $error_code = (empty($http_code) or !array_key_exists(intval($http_code), $HTTP_
 $http_msg = $HTTP_CODES[$http_code] ?? 'Unexpected error';
 $error_msg = empty($http_code) ? 'n unexpected' : ' <i>' . $HTTP_CODES[$http_code] . '</i> HTTP';
 
-header($_SERVER['SERVER_PROTOCOL'] . ' ' . $HTTP_CODES[$http_code]);
+http_response_code($error_code === '' ? 500 : intval($http_code));
 
 ?><html>
 
