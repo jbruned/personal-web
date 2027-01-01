@@ -18,10 +18,15 @@ def compress(path: str):
     pdf = fitz.open(path)
     masks = {image[1] for page in pdf for image in page.get_images(full=True)}
     for xref in {image[0] for page in pdf for image in page.get_images(full=True)} - masks:
-        if pdf.xref_get_key(xref, "Filter")[1] != "/FlateDecode" or pdf.xref_get_key(xref, "ColorSpace")[1] != "/DeviceRGB":
+        if pdf.xref_get_key(xref, "Filter")[1] != "/FlateDecode" or pdf.xref_get_key(xref, "BitsPerComponent")[1] != "8":
             continue
-        pixels = fitz.Pixmap(pdf, xref)     # (the transparency is in another image, the mask, which stays as it is)
-        picture = Image.frombytes("RGB", (pixels.width, pixels.height), pixels.samples)
+        # The colour space stays as it is (each version of Chrome writes its own), and so does the transparency, which is
+        # in another image, the mask
+        size = tuple(int(pdf.xref_get_key(xref, key)[1]) for key in ("Width", "Height"))
+        pixels = pdf.xref_stream(xref)
+        if len(pixels) != size[0] * size[1] * 3:    # not a colour picture
+            continue
+        picture = Image.frombytes("RGB", size, pixels)
         jpeg = io.BytesIO()
         picture.save(jpeg, "JPEG", quality=QUALITY, subsampling=0, optimize=True)
         if jpeg.tell() >= len(pdf.xref_stream_raw(xref)):
