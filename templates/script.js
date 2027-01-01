@@ -1626,7 +1626,7 @@ let navbar_morph = change => change();
 
 /**
  * NAVIGATION (desktop): one short bar that glides under the active item, and to the item under the pointer
- * while it hovers the menu (smaller), going back when it leaves. On small screens each item keeps its own underline.
+ * while it hovers the menu (smaller), going back when it leaves. On small screens the active item has a mark at the edge.
  * The bar sits under the text of the item, centred on the text only (not on the icon or on the whole box).
  * When the navbar changes state on scroll, each item glides from its place to the one it has in the other state
  * (navbar_morph, FLIP: measure before, change, measure after, play the difference).
@@ -1713,6 +1713,26 @@ let navbar_morph = change => change();
     }));
     list.addEventListener('pointerleave', () => { hovered = null; place(); });
     list.addEventListener('focusout', () => { hovered = null; place(); });
+
+    // Source code and download are an icon whose text slides out (.open). It stays for a moment after the pointer leaves,
+    // and going to the one next to it, a text takes the place of the other: they get the same width, so that nothing
+    // moves away from the pointer
+    const reveals = Array.from(list.querySelectorAll('.nav-link-reveal')), REVEAL_STAYS = 500;   // ms
+    let hide_timer = 0;
+    const measure_reveals = () => list.style.setProperty('--reveal-width',
+        Math.max(0, ...reveals.map(link => Math.ceil(link.querySelector('.nav-reveal > span').getBoundingClientRect().width))) + 'px');
+    list.addEventListener('focusin', measure_reveals);
+    reveals.forEach(link => {
+        link.addEventListener('pointerenter', () => {
+            clearTimeout(hide_timer);
+            measure_reveals();
+            reveals.forEach(l => l.classList.toggle('open', l === link));
+        });
+        link.addEventListener('pointerleave', () => {
+            clearTimeout(hide_timer);
+            hide_timer = setTimeout(() => reveals.forEach(l => l.classList.remove('open')), REVEAL_STAYS);
+        });
+    });
     if (window.ResizeObserver)
         new ResizeObserver(place).observe(list);    // language switch, the bar changing height when scrolling...
     window.addEventListener('resize', place);
@@ -1762,8 +1782,8 @@ let navbar_morph = change => change();
         const rectOf = el => el.getBoundingClientRect();
         const links = Array.from(list.querySelectorAll('.nav-link')).filter(showing)
                            .map(link => {
-                               const label = link.querySelector(':scope > span');
-                               return { link, label: showing(label) ? label : null, icon: link.querySelector(':scope > i') };   // (the download link has a label on phones only)
+                               const label = link.querySelector(':scope > span:not(.nav-reveal)');
+                               return { link, label: showing(label) ? label : null, icon: link.querySelector(':scope > i') };   // (the links that are only an icon have no label)
                            });
         links.forEach(m => { m.rect = rectOf(m.link); m.from = m.label ? rectOf(m.label) : null; m.iconRect = showing(m.icon) ? rectOf(m.icon) : null; });
         const lang = list.querySelector('.lang-switch'),
@@ -1923,7 +1943,7 @@ let navbar_morph = change => change();
     };
 
     // ---- Which item is active
-    const entries = Array.from(list.querySelectorAll('.nav-link[href^="#"]')).map(a => {
+    const entries = Array.from(list.querySelectorAll('.nav-link[href^="#"]:not([data-bs-toggle])')).map(a => {
         const id = a.getAttribute('href').slice(1);
         return { link: a, target: id === '' ? null : document.getElementById(id) };   // "#" is the top
     });

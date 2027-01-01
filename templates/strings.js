@@ -110,6 +110,7 @@ const EN = Object.assign({}, generated_strings.en, {
     send_email: 'Send me an email',
     media_retry: 'Retry',
     back_to_top: 'Back to top',
+    download_pdf: 'Download PDF',
     previous_project: "Previous project",
     next_project: "Next project",
     m_jan: "January",

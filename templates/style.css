@@ -357,18 +357,160 @@ textarea {
     line-height: 13px;
     vertical-align: middle;
 }
-.nav-link.nav-link-icon {
-    cursor: pointer;
+/* Desktop: source code and download are only an icon, and their text slides out with the pointer or the focus on them */
+@media (min-width: 992px) {
+    .nav-link.nav-link-reveal {
+        display: inline-flex;
+        align-items: center;
+    }
+    .nav-link > i {
+        margin-left: -5px;  /* the room that the icon font leaves at the sides, so that the gaps match those between words */
+    }
+    .nav-link-reveal > i {
+        margin-right: -5px;
+    }
+    .nav-link-reveal::before {
+        display: none;
+    }
+    .nav-reveal {
+        width: 0;
+        overflow: hidden;
+        opacity: 0;
+        transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;
+    }
+    .nav-reveal > span {
+        display: inline-block;
+        padding-left: 7px;
+        line-height: 1.4;
+        translate: 0 -1px;  /* level with the other items */
+    }
+    .nav-link-reveal:is(.open, :focus-visible) .nav-reveal {
+        width: var(--reveal-width, auto);   /* that of the longest text (script.js) */
+        opacity: 1;
+    }
 }
-.nav-link.nav-link-icon i {
-    font-size: 16px !important;
-    margin: 0;
-    padding: 0;
-}
+/* Phones and tablets: a list of the sections, and under a line, all in a row, the links that are an icon and the language */
 @media (max-width: 991.98px) {
-    /* In the dropdown the download link has its text next to the icon, like Blog and Source code */
-    .nav-link.nav-link-icon i {
-        font-size: 22px !important;
+    /* from side to side of the window, so that the mark of the active item can be at its edge */
+    #navbar {
+        margin-inline: calc(50% - 50vw);
+        padding-inline: calc(50vw - 50%);
+    }
+    .navbar-nav {
+        flex-flow: row wrap;
+        align-items: center;
+        padding: 2px 0;
+    }
+    .navbar-nav::before {
+        content: "";
+        order: 1;
+        flex-basis: 100%;
+        margin: 5px 0 3px;
+        border-top: 1px solid rgba(255, 255, 255, 0.4);
+    }
+    .navbar-nav > .nav-item {
+        float: none;
+        flex-basis: 100%;
+        margin: 0;
+    }
+    .navbar-nav > .nav-extra {
+        order: 2;
+        flex-basis: auto;
+    }
+    .navbar-nav > li:not(.nav-item) {
+        order: 3;
+        margin-left: auto;
+    }
+    .navbar-dark .navbar-nav .nav-link {
+        flex: 1;
+        padding: 0;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 33px;
+        text-align: left;
+        text-transform: none;
+    }
+    .navbar-nav .nav-link::before, .navbar-nav .nav-under {
+        display: none;
+    }
+    .nav-item:not(.nav-extra) > .nav-link > i {
+        display: none !important;    /* (.navbar-top shows them with another) */
+    }
+    .navbar-dark .navbar-nav .nav-link.active {
+        font-weight: 700;
+    }
+    .navbar-nav .nav-link.active::after {
+        content: "";
+        position: absolute;
+        left: calc(50% - 50vw);
+        top: 50%;
+        width: 4px;
+        height: 22px;
+        margin-top: -11px;
+        border-radius: 0 4px 4px 0;
+        background: #fff;
+    }
+    .navbar-dark .navbar-nav > .nav-extra > .nav-link {
+        width: 44px;
+        line-height: 40px;
+        text-align: center;
+    }
+    .nav-extra > .nav-link > i {
+        display: inline-block;
+    }
+    .nav-item:not(.nav-extra) + .nav-extra {
+        margin-left: -11px;     /* the icon in line with the text above */
+    }
+    .nav-reveal {   /* only for screen readers */
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .navbar .lang-switch {
+        display: block;
+        margin: 0 -4px 0 0;
+    }
+    /* The button: three lines that turn into a cross */
+    .navbar-toggler {
+        padding: 10px;
+        margin-right: -10px;
+        border: 0;
+    }
+    .navbar-toggler:focus:not(:focus-visible) {
+        box-shadow: none;
+    }
+    .navbar-dark .navbar-toggler-icon {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        width: 24px;
+        height: 18px;
+        background: linear-gradient(#fff, #fff) center / 100% 2px no-repeat;
+        transition: background-size 0.2s;
+    }
+    .navbar-toggler-icon::before, .navbar-toggler-icon::after {
+        content: "";
+        height: 2px;
+        border-radius: 2px;
+        background: #fff;
+        transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .navbar-toggler[aria-expanded="true"] .navbar-toggler-icon {
+        background-size: 0 2px;
+    }
+    .navbar-toggler[aria-expanded="true"] .navbar-toggler-icon::before {
+        transform: translateY(8px) rotate(45deg);
+    }
+    .navbar-toggler[aria-expanded="true"] .navbar-toggler-icon::after {
+        transform: translateY(-8px) rotate(-45deg);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .nav-reveal, .navbar-toggler-icon, .navbar-toggler-icon::before, .navbar-toggler-icon::after {
+        transition: none;
     }
 }
 .navbar-top i, .navbar-top .top-only {
