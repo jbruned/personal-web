@@ -51,7 +51,7 @@ $error_msg = empty($http_code) ? 'n unexpected' : ' <i>' . $HTTP_CODES[$http_cod
 
 http_response_code($error_code === '' ? 500 : intval($http_code));
 
-?><html>
+?><html lang="en">
 
 <head>
     <meta charset="utf-8">

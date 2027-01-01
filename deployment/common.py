@@ -13,6 +13,7 @@ LOG_LEVEL = VERBOSE_INFO
 BLOG_URL = "blog"
 SITEMAP_URL = "sitemap.xml"
 INDEX_URL = "index.html"
+INDEX_ES_URL = "index_es.html"
 STRINGS_URL = os.path.join("assets", "strings.js")
 SCRIPT_URL = os.path.join("assets", "script.js")
 STYLE_URL = os.path.join("assets", "style.css")

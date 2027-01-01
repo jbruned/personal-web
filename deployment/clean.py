@@ -3,13 +3,14 @@ import os
 from shutil import rmtree
 from sys import argv
 
-from common import log, INDEX_URL, BLOG_URL, SITEMAP_URL, STRINGS_URL, ASSETS_DIR_NAME
+from common import log, INDEX_URL, INDEX_ES_URL, BLOG_URL, SITEMAP_URL, STRINGS_URL, ASSETS_DIR_NAME
 
 if __name__ == "__main__":
     BASE_PATH = argv[1] if len(argv) > 1 else ".."
     log("Removing generated files...", header=True)
     for file in [
         os.path.join(BASE_PATH, INDEX_URL),
+        os.path.join(BASE_PATH, INDEX_ES_URL),
         os.path.join(BASE_PATH, f"{BLOG_URL}.html"),
         os.path.join(BASE_PATH, SITEMAP_URL),
         os.path.join(BASE_PATH, STRINGS_URL),

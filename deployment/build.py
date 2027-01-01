@@ -12,7 +12,8 @@ from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
 import images
-from common import abort, file_hash, log, INDEX_URL, BLOG_URL, SITEMAP_URL, STRINGS_URL, \
+import translate
+from common import abort, file_hash, log, INDEX_URL, INDEX_ES_URL, BLOG_URL, SITEMAP_URL, STRINGS_URL, \
     PROJECTS_FILE_NAME, POSTS_DIR_NAME, TEMPLATES_DIR_NAME, ASSETS_DIR_NAME, DEFAULT_BASE_PATH, \
     SCRIPT_URL, STYLE_URL, SKILLS_FILE_NAME, VERBOSE_INFO, VERBOSE_WARNING, set_log_level
 
@@ -165,19 +166,12 @@ def process_metadata(metadata: dict) -> dict:
         metadata["tag"] = process_tag(metadata["tag"])
     return metadata
 
-# The posts have the tags in English (strings.js has that name, blog_tag_<id>); the pages are in Spanish by default
-BLOG_TAGS_ES = {
-    "Updates": "Novedades",
-    "Topics of interest": "Temas de interés",
-    "Projects": "Proyectos"
-}
-
 def process_tag(tag: str) -> dict:
     """
     Process a tag
     """
     return {
-        "name": BLOG_TAGS_ES.get(tag, tag),
+        "name": tag,
         "id": idify(tag),
         "url": urlify(tag)
     }
@@ -294,7 +288,7 @@ def build_blog_index(
         f.write(Template(template).render(posts=posts))
     
 
-DEFAULT_LANG = "es" # Lowercase!
+DEFAULT_LANG = "en" # Lowercase!
 
 def process_project(project: dict, picture: callable) -> dict:
     """
@@ -320,10 +314,8 @@ def process_project(project: dict, picture: callable) -> dict:
     if not project["is_media_iframe"]:
         project["media"] = picture(project["media"], "view")
     project["media"] = project["media"].replace("youtube.com/embed", "youtube-nocookie.com/embed")
-    langs = project["strings"].keys()
-    # Move the default language to the first position
-    if DEFAULT_LANG in langs:
-        langs = [DEFAULT_LANG] + [lang.lower() for lang in langs if lang != DEFAULT_LANG]
+    # The default language goes first: what it does not have is taken from the next one
+    langs = sorted(project["strings"], key=lambda lang: lang.lower() != DEFAULT_LANG)
     strings = {
         key: {} for key in project["strings"]
     }
@@ -332,7 +324,7 @@ def process_project(project: dict, picture: callable) -> dict:
             if attr in project["strings"][lang]:
                 string_id = project["id"] + "_" + attr
                 strings[lang][string_id] = project["strings"][lang][attr]
-                if lang == DEFAULT_LANG or attr not in project:
+                if attr not in project:
                     project[attr] = {
                         "string_id": string_id,
                         "static_value": project["strings"][lang][attr]
@@ -352,7 +344,7 @@ def get_static_string(string: dict, name: str) -> dict:
     string = {
         lang.lower(): value for lang, value in string.items()
     }
-    static_value = string[DEFAULT_LANG] or next(string.values(), None)
+    static_value = string.get(DEFAULT_LANG) or next(iter(string.values()), None)
     if static_value is None:
         abort(f"String {name} has no value in any language")
     return {
@@ -368,25 +360,28 @@ def header_pictures(picture: callable) -> dict:
     url = f"/{images.HEADER_PICTURE}"
     return {"full": picture(url, "view"), "phone": picture(url, "phone_header")}
 
-def build_index(index_template: str, index_file: str, asset_hashes: callable, picture: callable,
+def build_index(index_template: str, index_file: str, index_es_file: str, asset_hashes: callable, picture: callable,
                 projects_json: str, skills_json: str,
                 strings_template: str, strings_file: str,
                 script_template: str, script_file: str,
-                style_template: str, style_file: str):
+                style_template: str, style_file: str,
+                blog_templates: list):
     """
-    Build the home page from a template
+    Build the home page from a template, in English (as it is written) and in Spanish
     - index_template: path to the template (HTML with Jinja2)
-    - index_file: path to the output index file
+    - index_file: path to the output index file, in English
+    - index_es_file: path to the output index file in Spanish
     - asset_hashes: callable to compute the dictionary of hashes
     - picture: callable (url, variant) to get the lighter version of a picture (see images.py)
     - projects_json: path to the projects JSON file
     - skills_json: path to the skills JSON file
-    - strings_template: path to the strings template (JS with Jinja2)
+    - strings_template: path to the file with the texts that are not in the templates
     - strings_file: path to the output strings file
     - script_template: path to the script template (JS with Jinja2)
     - script_file: path to the output script file
     - style_template: path to the style template (CSS with Jinja2)
     - style_file: path to the output style file
+    - blog_templates: paths to the templates of the blog, to check that their texts are translated
     """
     for required_file in [index_template, projects_json, skills_json, strings_template]:
         if not os.path.exists(index_template) or not os.path.isfile(index_template):
@@ -426,10 +421,34 @@ def build_index(index_template: str, index_file: str, asset_hashes: callable, pi
                 for lang, value in skill["level"].items():
                     string_translations[lang][static_string["string_id"]] = value
                 skill["level"] = static_string
-    # Build the strings file
-    strings_template = open(strings_template, "r").read()
+    strings_js = open(strings_template, "r").read()
+    generated = {lang.lower(): strings for lang, strings in string_translations.items()}
+    script_strings = {lang: translate.read_strings(strings_js, f"const SCRIPT_{lang.upper()} = {{") for lang in ["en", "es"]}
+    strings_es = {**generated["es"], **translate.read_strings(strings_js, "const ES = {"), **script_strings["es"]}
+    index_template = open(index_template, "r").read()
+    def index(lang: str) -> str:
+        strings = strings_es if lang == "es" else {}
+        return translate.translate_page(Template(index_template).render(
+            lang=lang,
+            description=script_strings[lang]["description"],
+            projects=translate.translate_data(projects, strings),
+            skills=translate.translate_data(skills, strings),
+            hashes=asset_hashes(),
+            header_pictures=header_pictures(picture),
+            portrait_phone=picture(f"/{images.PORTRAIT}", "phone")
+        ), strings)
+    page_strings = translate.page_strings(index("en"))
+    for html in [open(template, "r").read() for template in blog_templates]:
+        page_strings.update(translate.page_strings(html))
+    missing = [name for name in page_strings if name not in strings_es and "{{" not in name]
+    if missing:
+        log(f"[Warning] Texts without Spanish (they stay in English): {', '.join(missing)}", VERBOSE_WARNING, header=True)
+    # Build the strings file: all the Spanish, and of the English only what is not in the pages
+    # (and role_short, whose size is measured in both languages)
+    script_strings["en"]["role_short"] = page_strings["role_short"]
     with open(strings_file, "w") as f:
-        f.write(minify(Template(strings_template).render(strings=string_translations), jsmin))
+        f.write("".join(f"export const {name} = {json.dumps(strings, ensure_ascii=False, separators=(',', ':'))};\n"
+                        for name, strings in (("ES", strings_es), ("EN", script_strings["en"]))))
     # Build the script and style files (update imports' hashes)
     script_template = open(script_template, "r").read()
     with open(script_file, "w") as f:
@@ -439,16 +458,10 @@ def build_index(index_template: str, index_file: str, asset_hashes: callable, pi
         f.write(minify(Template(style_template).render(
             header_pictures=header_pictures(picture)
         ), cssmin))
-    # Build the index file
-    index_template = open(index_template, "r").read()
-    with open(index_file, "w") as f:
-        f.write(Template(index_template).render(
-            projects=projects,
-            skills=skills,
-            hashes=asset_hashes(),
-            header_pictures=header_pictures(picture),
-            portrait_phone=picture(f"/{images.PORTRAIT}", "phone")
-        ))
+    # Build the index files
+    for lang, file in (("en", index_file), ("es", index_es_file)):
+        with open(file, "w") as f:
+            f.write(index(lang))
     log("Built index")
 
 def build(BASE_PATH: str):
@@ -491,6 +504,7 @@ def build(BASE_PATH: str):
     build_index(
         os.path.join(TEMPLATES_FOLDER, INDEX_TEMPLATE),
         os.path.join(OUTPUT_FOLDER, INDEX_URL),
+        os.path.join(OUTPUT_FOLDER, INDEX_ES_URL),
         asset_hashes,
         picture,
         os.path.join(BASE_PATH, PROJECTS_FILE_NAME),
@@ -501,6 +515,7 @@ def build(BASE_PATH: str):
         os.path.join(OUTPUT_FOLDER, SCRIPT_URL),
         os.path.join(TEMPLATES_FOLDER, STYLE_TEMPLATE),
         os.path.join(OUTPUT_FOLDER, STYLE_URL),
+        [os.path.join(TEMPLATES_FOLDER, BLOG_TEMPLATE), os.path.join(TEMPLATES_FOLDER, POST_TEMPLATE)]
     )
     log("Building blog posts...", header=True)
     posts = build_blog_posts(

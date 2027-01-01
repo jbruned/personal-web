@@ -8,7 +8,7 @@
     <meta name="description" content="In my blog, you can find posts about personal projects, updates, Artificial Intelligence and Software Development">
     <meta name="keywords" content="Jorge Bruned, Jorge Bruned Alamán, Pamplona, Huesca, Aragón, estudiante, ingeniería informática, informática, computer science, inglés, Universidad Pública de Navarra, UPNA, inteligencia artificial, IA, AI, ML, machine learning, data mining, aprendizaje automático, minería de datos, visión artificial, computer vision, desarrollo web, desarrollo Android, bases de datos, Spain, TU Delft, computer engineering, english, artificial intelligence, deep learning, data scientist, MLOps developer, DL, computer vision, desarrollo web, web development, Android development, desarrollo Android, bases de datos, databases">
     <meta name="author" content="Jorge Bruned">
-    <meta name="canonical" content="https://jorgebruned.com/blog">
+    <link rel="canonical" href="https://jorgebruned.com/blog">
     <title>Blog | Jorge Bruned</title>
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/icon-192.png">
     <link rel="icon" sizes="48x48" href="/assets/img/favicon.ico">
@@ -28,13 +28,13 @@
         <div class="navbar navbar-expand-lg mibg navbar-dark navbar-top fixed-top" id="header">
             <div class="container px-4 animate-down">
                 <a class="navbar-brand" href="/">Jorge Bruned</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Abrir/cerrar menú"><span class="navbar-toggler-icon"></span></button>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Open/close menu"><span class="navbar-toggler-icon"></span></button>
                 <nav class="collapse navbar-collapse" id="navbar">
                     <ul class="navbar-nav ms-auto">
                         <li class="nav-item">
                             <a class="nav-link" href="/">
                                 <i class="icon-user-outline"></i>
-                                <span data-string="curriculum_vitae">Currículum Vitae</span>
+                                <span data-string="curriculum_vitae">Curriculum Vitae</span>
                                 <div class="nav-under"></div>
                             </a>
                         </li>
@@ -48,7 +48,7 @@
                         <li class="nav-item nav-extra">
                             <a class="nav-link nav-link-reveal" href="https://github.com/jbruned/personal-web" target="_blank">
                                 <i class="icon-github"></i>
-                                <span class="nav-reveal"><span data-string="source">Código fuente</span></span>
+                                <span class="nav-reveal"><span data-string="source">Source code</span></span>
                                 <div class="nav-under"></div>
                             </a>
                         </li>
@@ -72,14 +72,14 @@
                 <div class="section-box mb-5">
                     <div class="p-5">
                         <h1 class="profile-title text-dark" data-string="blog">Blog</h1>
-                        <p class="text-center pt-2 px-3 mb-3" data-string="blog_desc_1">En esta sección encontrarás todo tipo de contenido, desde actualizaciones de estado hasta proyectos personales, temas que me han resultado interesantes, etc.</p>
-                        <p class="text-center pt-2 px-3 mb-3" data-string="blog_desc_2">Intento publicar nuevo contenido con regularidad, ¡así que nos vemos por aquí!</p>
+                        <p class="text-center pt-2 px-3 mb-3" data-string="blog_desc_1">In this section you will find all kinds of content, ranging from status updates to personal projects, topics I have found interesting, etc.</p>
+                        <p class="text-center pt-2 px-3 mb-3" data-string="blog_desc_2">I try to publish new content regularly, so stay tuned!</p>
                     </div>
                     {% if tags|length > 1 %}
                     <div class="filter">
                         <div class="filter-inner">
                             <span id="portfolio-tag-indicator" class="filter-pill"></span>
-                            <button class="portfolio-filter" data-filter="*" data-string="blog_tag_all">Todo</button>
+                            <button class="portfolio-filter" data-filter="*" data-string="blog_tag_all">All</button>
                             {% for tag in tags %}
                             <button class="portfolio-filter" data-filter=".{{ tag.id }}" data-string="blog_tag_{{ tag.id }}">{{ tag.name }}</button>
                             {% endfor %}
@@ -100,7 +100,7 @@
                                             <hr class="only-print">
                                             <h4 class="portfolio-cat" data-string="blog_tag_{{ post.tag.id }}">{{ post.tag.name }}</h4>
                                             {% endif %}
-                                            <span class="card-more no-print" data-string="read_post">Leer más</span>
+                                            <span class="card-more no-print" data-string="read_post">Read more</span>
                                         </a>
                                     </figcaption>
                             </figure>
@@ -112,8 +112,8 @@
 
             <!-- CONTACTO -->
             <section id="contact" class="animate-down">
-                <h2 class="section-title" data-string="contact_me">¡Contáctame!</h2>
-                <p class="txt-center subtitle" data-string="contact_brief">No dudes en ponerte en contacto conmigo a través de correo electrónico o LinkedIn.</p>
+                <h2 class="section-title" data-string="contact_me">Contact me!</h2>
+                <p class="txt-center subtitle" data-string="contact_brief">Don't hesitate to get in touch via email or LinkedIn.</p>
                 <div class="text-center h5 text-secondary">
                     <a class="mailto_link contact-mail" rel="noreferrer" target="_blank" role="button" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="h2 icon-mail-solid" aria-hidden="true"></i><span class="contact-mail-text"><span class="contact-mail-inner"><span data-string="email_addr">******</span><span>@</span>jorgebruned.com</span></span></a>
                     <a href="https://www.linkedin.com/in/jorge-bruned-alam%C3%A1n-439a4762/" rel="noreferrer" target="_blank" title="Jorge Bruned Alamán" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="h2 icon-linkedin" title="LinkedIn" onmouseover="this.title=''"></i></a>
@@ -128,7 +128,7 @@
             </section>
         </div>
         <a class="btn hidden-right mibg icon-btn chevron-btn" href="#" id="btn-scroll-top">
-            <span class="visually-hidden" data-string="back_to_top">Volver arriba</span>
+            <span class="visually-hidden" data-string="back_to_top">Back to top</span>
             <span class="chevron-flip">
                 <span class="chevron chevron-lead"><span class="arm"></span><span class="arm"></span></span>
                 <span class="chevron chevron-echo"><span class="drift"><span class="arm"></span><span class="arm"></span></span></span>

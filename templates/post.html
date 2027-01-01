@@ -8,7 +8,7 @@
     <meta name="description" content="I am Jorge Bruned, a Computer Scientist who is passionate about Artificial Intelligence and Software Development">
     <meta name="keywords" content="Jorge Bruned, Jorge Bruned Alamán, Pamplona, Huesca, Aragón, estudiante, ingeniería informática, informática, computer science, inglés, Universidad Pública de Navarra, UPNA, inteligencia artificial, IA, AI, ML, machine learning, data mining, aprendizaje automático, minería de datos, visión artificial, computer vision, desarrollo web, desarrollo Android, bases de datos, Spain, TU Delft, computer engineering, english, artificial intelligence, deep learning, data scientist, MLOps developer, DL, computer vision, desarrollo web, web development, Android development, desarrollo Android, bases de datos, databases">
     <meta name="author" content="Jorge Bruned">
-    <meta name="canonical" content="https://jorgebruned.com/blog/{{ post.url }}">
+    <link rel="canonical" href="https://jorgebruned.com/blog/{{ post.url }}">
     <title>{{ post.title }} | Jorge Bruned</title>
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/icon-192.png">
     <link rel="icon" sizes="48x48" href="/assets/img/favicon.ico">
@@ -28,13 +28,13 @@
         <div class="navbar navbar-expand-lg mibg navbar-dark navbar-top fixed-top" id="header">
             <div class="container px-4 animate-down">
                 <a class="navbar-brand" href="/">Jorge Bruned</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Abrir/cerrar menú"><span class="navbar-toggler-icon"></span></button>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Open/close menu"><span class="navbar-toggler-icon"></span></button>
                 <nav class="collapse navbar-collapse" id="navbar">
                     <ul class="navbar-nav ms-auto">
                         <li class="nav-item">
                             <a class="nav-link" href="/">
                                 <i class="icon-user-outline"></i>
-                                <span data-string="curriculum_vitae">Currículum Vitae</span>
+                                <span data-string="curriculum_vitae">Curriculum Vitae</span>
                                 <div class="nav-under"></div>
                             </a>
                         </li>
@@ -48,7 +48,7 @@
                         <li class="nav-item nav-extra">
                             <a class="nav-link nav-link-reveal" href="https://github.com/jbruned/personal-web" target="_blank">
                                 <i class="icon-github"></i>
-                                <span class="nav-reveal"><span data-string="source">Código fuente</span></span>
+                                <span class="nav-reveal"><span data-string="source">Source code</span></span>
                                 <div class="nav-under"></div>
                             </a>
                         </li>
@@ -70,28 +70,28 @@
         <div class="container wide">
             <section id="post" class="animate-up">
                 <div class="section-box p-4 p-md-5">
-                    <h1>{{ post.title }}</h1>
+                    <h1 lang="en">{{ post.title }}</h1>
                     <h2>
-                        <span data-string="by">por</span> <a href="/">Jorge Bruned</a>
-                        {% if post.tag %} <span data-string="in">en</span> <a href="/blog#{{ post.tag.url }}" data-string="blog_tag_{{ post.tag.id }}">{{ post.tag.name }}</a>{% endif %}
-                        {% if post.date %} <span data-string="on">el</span> {{ post.date }}{% endif %}
+                        <span data-string="by">by</span> <a href="/">Jorge Bruned</a>
+                        {% if post.tag %} <span data-string="in">in</span> <a href="/blog#{{ post.tag.url }}" data-string="blog_tag_{{ post.tag.id }}">{{ post.tag.name }}</a>{% endif %}
+                        {% if post.date %} <span data-string="on">on</span> {{ post.date }}{% endif %}
                     </h2>
-                    <div class="post-content">
+                    <div class="post-content" lang="en">
                         {{ post.content }}
                     </div>
                     <hr class="darker no-print">
                     <p class="text-center pt-3 d-flex align-middle justify-content-center mb-0 no-print">
-                        <a class="btn-link micolor d-inline-block bigger" href="/"><i class="icon-user-outline"></i><span data-string="about_the_author">Sobre el autor</span></a>
+                        <a class="btn-link micolor d-inline-block bigger" href="/"><i class="icon-user-outline"></i><span data-string="about_the_author">About the author</span></a>
                         <i class="vertical-separator"></i>
-                        <a class="btn-link micolor d-inline-block bigger" href="/blog"><i class="icon-blog"></i><span data-string="more_blog_posts">Ver más posts</span></a>
+                        <a class="btn-link micolor d-inline-block bigger" href="/blog"><i class="icon-blog"></i><span data-string="more_blog_posts">More blog posts</span></a>
                     </p>
                 </div>
             </section>
             
             <!-- CONTACTO -->
             <section id="contact" class="animate-down">
-                <h2 class="section-title" data-string="contact_me">¡Contáctame!</h2>
-                <p class="txt-center subtitle" data-string="contact_brief">No dudes en ponerte en contacto conmigo a través de correo electrónico o LinkedIn.</p>
+                <h2 class="section-title" data-string="contact_me">Contact me!</h2>
+                <p class="txt-center subtitle" data-string="contact_brief">Don't hesitate to get in touch via email or LinkedIn.</p>
                 <div class="text-center h5 text-secondary">
                     <a class="mailto_link contact-mail" rel="noreferrer" target="_blank" role="button" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="h2 icon-mail-solid" aria-hidden="true"></i><span class="contact-mail-text"><span class="contact-mail-inner"><span data-string="email_addr">******</span><span>@</span>jorgebruned.com</span></span></a>
                     <a href="https://www.linkedin.com/in/jorge-bruned-alam%C3%A1n-439a4762/" rel="noreferrer" target="_blank" title="Jorge Bruned Alamán" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="h2 icon-linkedin" title="LinkedIn" onmouseover="this.title=''"></i></a>
@@ -106,7 +106,7 @@
             </section>
         </div>
         <a class="btn hidden-right mibg icon-btn chevron-btn" href="#" id="btn-scroll-top">
-            <span class="visually-hidden" data-string="back_to_top">Volver arriba</span>
+            <span class="visually-hidden" data-string="back_to_top">Back to top</span>
             <span class="chevron-flip">
                 <span class="chevron chevron-lead"><span class="arm"></span><span class="arm"></span></span>
                 <span class="chevron chevron-echo"><span class="drift"><span class="arm"></span><span class="arm"></span></span></span>

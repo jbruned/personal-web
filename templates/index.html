@@ -1,17 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
+    {% if lang == "en" %}
+    <!-- Who chose Spanish with the switch gets it at the root too (see save_lang in script.js) -->
+    <script>try { if (location.pathname === '/' && localStorage.lang === 'es' && sessionStorage.lang !== 'en') location.replace('/es' + location.search + location.hash); } catch (e) {}</script>
+    {% endif %}
     <!-- Metatags -->
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="index, nofollow">
-    <meta name="description" content="I am Jorge Bruned, a Computer Scientist who is passionate about Artificial Intelligence and Software Development">
+    <meta name="description" content="{{ description }}">
     <meta name="keywords" content="Jorge Bruned, Jorge Bruned Alamán, Pamplona, Huesca, Aragón, estudiante, ingeniería informática, informática, computer science, inglés, Universidad Pública de Navarra, UPNA, inteligencia artificial, IA, AI, ML, machine learning, data mining, aprendizaje automático, minería de datos, visión artificial, computer vision, desarrollo web, desarrollo Android, bases de datos, Spain, TU Delft, computer engineering, english, artificial intelligence, deep learning, data scientist, MLOps developer, DL, computer vision, desarrollo web, web development, Android development, desarrollo Android, bases de datos, databases">
     <meta name="author" content="Jorge Bruned">
-    <meta name="canonical" content="https://jorgebruned.com/">
-    <link rel="alternate" hreflang="en" href="https://jorgebruned.com/en">
+    <!-- One address for each language: / (and /en, which is the same) and /es. Both are made from this file (see build.py) -->
+    <link rel="canonical" href="https://jorgebruned.com/{{ "es" if lang == "es" }}">
+    <link rel="alternate" hreflang="en" href="https://jorgebruned.com/">
     <link rel="alternate" hreflang="es" href="https://jorgebruned.com/es">
-    <title>Jorge Bruned | Currículum Vitae</title>
+    <link rel="alternate" hreflang="x-default" href="https://jorgebruned.com/">
+    <title>Jorge Bruned | {{ "Currículum" if lang == "es" else "Curriculum" }} Vitae</title>
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/icon-192.png">
     <link rel="icon" sizes="48x48" href="/assets/img/favicon.ico">
     <link rel="apple-touch-icon" href="/assets/img/icon-180.png">
@@ -30,21 +36,21 @@
         <div class="navbar navbar-expand-lg mibg navbar-dark navbar-top fixed-top" id="header">
             <div class="container px-4 animate-down">
                 <a class="navbar-brand" href="#">Jorge Bruned</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Abrir/cerrar menú"><span class="navbar-toggler-icon"></span></button>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="{{ "Abrir/cerrar menú" if lang == "es" else "Open/close menu" }}"><span class="navbar-toggler-icon"></span></button>
                 <nav class="collapse navbar-collapse" id="navbar">
                     <ul class="navbar-nav ms-auto">
                         <li class="nav-item">
                             <a class="nav-link active" href="#">
                                 <i class="icon-user-outline top-only"></i>
-                                <span data-string="about_me">Sobre mí</span>
+                                <span data-string="about_me">About me</span>
                                 <div class="nav-under"></div>
                             </a>
                         </li>
-                        <li class="nav-item"><a class="nav-link" href="#estudios"><span data-string="education">Educación</span><div class="nav-under"></div></a></li>
-                        <li class="nav-item"><a class="nav-link" href="#experiencia"><span data-string="experience">Experiencia</span><div class="nav-under"></div></a></li>
-                        <li class="nav-item"><a class="nav-link" href="#portfolio"><span data-string="projects">Proyectos</span><div class="nav-under"></div></a></li>
-                        <li class="nav-item"><a class="nav-link" href="#skills"><span data-string="knowledge">Conocimientos</span><div class="nav-under"></div></a></li>
-                        <!-- <li class="nav-item scrolling-only"><a class="nav-link" href="#contact"><span data-string="contact">Contacto</span><div class="nav-under"></div></a></li> -->
+                        <li class="nav-item"><a class="nav-link" href="#estudios"><span data-string="education">Education</span><div class="nav-under"></div></a></li>
+                        <li class="nav-item"><a class="nav-link" href="#experiencia"><span data-string="experience">Experience</span><div class="nav-under"></div></a></li>
+                        <li class="nav-item"><a class="nav-link" href="#portfolio"><span data-string="projects">Portfolio</span><div class="nav-under"></div></a></li>
+                        <li class="nav-item"><a class="nav-link" href="#skills"><span data-string="knowledge">Skills</span><div class="nav-under"></div></a></li>
+                        <!-- <li class="nav-item scrolling-only"><a class="nav-link" href="#contact"><span data-string="contact">Contact</span><div class="nav-under"></div></a></li> -->
                         <li class="nav-item">
                             <a class="nav-link" href="/blog">
                                 <i class="icon-blog top-only"></i>
@@ -55,14 +61,14 @@
                         <li class="nav-item nav-extra top-only">
                             <a class="nav-link nav-link-reveal" href="https://github.com/jbruned/personal-web" target="_blank">
                                 <i class="icon-github top-only"></i>
-                                <span class="nav-reveal"><span data-string="source">Código fuente</span></span>
+                                <span class="nav-reveal"><span data-string="source">Source code</span></span>
                                 <div class="nav-under"></div>
                             </a>
                         </li>
                         <li class="nav-item nav-extra top-only">
                             <a class="nav-link nav-link-reveal no-print" href="#pdf-modal" data-bs-toggle="modal">
                                 <i class="icon-download"></i>
-                                <span class="nav-reveal"><span data-string="download_pdf">Descargar PDF</span></span>
+                                <span class="nav-reveal"><span data-string="download_pdf">Download PDF</span></span>
                                 <div class="nav-under"></div>
                             </a>
                         </li>
@@ -102,29 +108,27 @@
                         </div>
                         <div class="col-md-7 col-lg-8 col-print-8">
                             <h1 class="profile-title">Jorge Bruned Alamán</h1>
-                            <h2 class="profile-position" data-string="role_short">Ingeniero Informático y de Machine Learning</h2>
+                            <h2 class="profile-position" data-string="role_short">Computer Scientist & Machine Learning Engineer</h2>
                             <ul>
                                 <li>
-                                    <strong class="title" data-string="age">Edad</strong>
+                                    <strong class="title" data-string="age">Age</strong>
                                     <span class="cont">
                                         <script>document.write(Math.floor((new Date() - new Date('2000/10/28')) / 31556952000))</script>
-                                        <span data-string="years_old">años</span> <small>(28/10/2000)</small></span>
+                                        <span data-string="years_old">years old</span> <small>(28/10/2000)</small></span>
                                 </li>
                                 <!--<li>
-                                    <strong class="title" data-string="occupation">Ocupación</strong>
-                                    <span class="cont" data-string="role">
-                                        Ingeniero Informático y de Machine Learning
-                                    </span>
+                                    <strong class="title" data-string="occupation">Occupation</strong>
+                                    <span class="cont" data-string="role">Computer Scientist & Engineer</span>
                                 </li>-->
                                 <li>
-                                    <strong class="title" data-string="email">E-mail</strong>
+                                    <strong class="title" data-string="email">Email</strong>
                                     <span class="cont">
                                         <a class="mailto_link" rel="noreferrer"><span data-string="email_addr">******</span><span>@</span>jorgebruned.com</a>
                                     </span>
                                 </li>
                                 <li>
-                                    <strong class="title" data-string="location_title">Ubicación</strong>
-                                    <span class="cont" data-string="location_content">Pamplona (Navarra)<br>Sabiñánigo (Huesca)</span>
+                                    <strong class="title" data-string="location_title">Location</strong>
+                                    <span class="cont" data-string="location_content">Pamplona (Spain)<br>Sabiñánigo (Spain)</span>
                                 </li>
                                 <li class="only-print">
                                     <strong class="title">LinkedIn</strong>
@@ -134,34 +138,25 @@
                         </div>
                     </div>
                     <a class="btn icon-btn section-btn chevron-btn mibg no-print" href="#btn-scroll" id="btn-scroll">
-                        <span class="visually-hidden" data-string="scroll_down">Bajar</span>
+                        <span class="visually-hidden" data-string="scroll_down">Scroll down</span>
                         <!-- two chevrons, each made of two arms: on hover the second one unfolds where the first one was and keeps drifting down -->
                         <span class="chevron chevron-lead"><span class="arm"></span><span class="arm"></span></span>
                         <span class="chevron chevron-echo"><span class="drift"><span class="arm"></span><span class="arm"></span></span></span>
                     </a>
                 </div>
                 <div class="px-3 pt-4" id="welcome">
-                    <p class="txt-center" data-string="welcome">
-                        ¡Hola! Soy Jorge Bruned, Ingeniero Informático apasionado por la Inteligencia Artificial y el Desarrollo de Software.
-                    </p>
-                    <p data-string="welcome_2" class="mb-0 justified">
-                        Aunque me he especializado en el área de Machine Learning, también soy un apasionado del Desarrollo de Software y tengo experiencia en front-end.
-                        Entre mis proyectos más destacables hasta la fecha destacan el desarrollo y despliegue de aplicaciones web a medida para PYME y mis Trabajos de Fin de Grado y Máster
-                        en investigación de Machine Learning. Este último involucró el diseño y entrenamiento de un modelo de visión artificial para un caso de uso real en una empresa.
-                    </p>
+                    <p class="txt-center" data-string="welcome">Hi! I am Jorge Bruned, a Computer Scientist & Engineer who is passionate about Artificial Intelligence and Software Development.</p>
+                    <p data-string="welcome_2" class="mb-0 justified">Although I specialize in Artificial Intelligence, I'm also passionate about Software Development, and have experience as a front-end developer. Among my most remarkable projects so far, the development and deployment of fully-customized web applications for a SME stands out, along with my BSc and MSc theses on Machine Learning research. The latter involved the design and training of a computer vision model with a real application in product.</p>
                 </div>
                 <div class="only-print m-5 text-center">
-                    <p class="text-center p-5" data-string="pdf_version_warning" style="font-size: 14px;">
-                        Te recomiendo acceder a mi currículum a través de <a href="https://jorgebruned.com">jorgebruned.com</a>,<br>
-                        donde siempre encontrarás la versión más actualizada, además de poder consultarlo de forma interactiva.
-                    </p>
+                    <p class="text-center p-5" data-string="pdf_version_warning" style="font-size: 14px;">I'd recommend accessing my CV at <a href='https://jorgebruned.com'>jorgebruned.com</a>,<br>where you will always find the last version, and be able to interact with it.</p>
                 </div>
             </section>
 
             <!-- ESTUDIOS -->
             <section id="estudios" class="section section-education">
                 <div class="animate-up" data-animate-with="#estudios .timeline-box">
-                    <h2 class="section-title" data-string="education">Educación</h2>
+                    <h2 class="section-title" data-string="education">Education</h2>
                     <div class="timeline">
                         <div class="timeline-bar"></div>
                         <div class="timeline-inner clearfix mb-5">
@@ -170,13 +165,13 @@
                                 <div class="timeline-box-inner animate-right">
                                     <span class="arrow"></span>
                                     <div class="date"><span>2016 - 2018</span></div>
-                                    <h3 data-string="bach_title">Bachillerato de Ciencias y Tecnología</h3>
-                                    <h4>IES San Alberto Magno | <span class="text-nowrap" data-string="sabi">Sabiñánigo (Huesca)</span></h4>
-                                    <p data-string="bach_content">Plan de estudios propio de una Ingeniería con asignaturas como Física, Dibujo Técnico y Tecnología.</p>
-                                    <span style="font-weight: bold" data-string="results">Resultados</span>
+                                    <h3 data-string="bach_title">Science & Techology "Bachillerato"</h3>
+                                    <h4>IES San Alberto Magno | <span class="text-nowrap" data-string="sabi">Sabiñánigo (Spain)</span></h4>
+                                    <p data-string="bach_content">Last two years of high school in Spain, where you are prepared for University.</p>
+                                    <span style="font-weight: bold" data-string="results">Results</span>
                                     <ul>
-                                        <li><span data-string="avg_score">Nota media</span>: 9.1/10</li>
-                                        <li data-string="bach_honors">Matrícula de Honor de Bachillerato</li>
+                                        <li><span data-string="avg_score">GPA</span>: 9.1/10</li>
+                                        <li data-string="bach_honors">Graduated with honors (Cum Laude)</li>
                                     </ul>
                                 </div>
                             </div>-->
@@ -185,26 +180,23 @@
                                 <div class="timeline-box-inner animate-right">
                                     <span class="arrow"></span>
                                     <div class="date"><span>2018 - 2022</span></div>
-                                    <h3 data-string="bsc_title">Grado en Ingeniería Informática (Programa Internacional)</h3>
-                                    <h4 data-string="upna">Universidad Pública de Navarra</h4>
-                                    <p data-string="bsc_track">Mención de Computación y Sistemas Inteligentes</p>
-                                    <span style="font-weight: bold" data-string="results">Resultados</span>
+                                    <h3 data-string="bsc_title">Bachelor's Degree in Computer Science & Engineering</h3>
+                                    <h4 data-string="upna">Public University of Navarre (Spain)</h4>
+                                    <p data-string="bsc_track">Four-year-long degree consisting of 240 ECTS, in which I took the Artificial Intelligence Track</p>
+                                    <span style="font-weight: bold" data-string="results">Results</span>
                                     <ul>
-                                        <li><span data-string="bsc_extraord_pre">Premio extraordinario de grado al</span> <u data-string="bsc_extraord_bold">mejor expediente</u> <span data-string="bsc_extraord_post">de Ingeniería Informática</span></li>
-                                        <li><span data-string="avg_score">Nota media</span>: 9.0/10</li>
-                                        <li>19 <span data-string="cum_laudes">matrículas de honor</span></li>
+                                        <li><span data-string="bsc_extraord_pre">Extraordinary award to the</span> <u data-string="bsc_extraord_bold">best academic record</u> <span data-string="bsc_extraord_post">in the Computer Engineering BSc</span></li>
+                                        <li><span data-string="avg_score">GPA</span>: 9.0/10</li>
+                                        <li>19 <span data-string="cum_laudes">courses with honors (Cum Laude)</span></li>
                                     </ul>
-                                    <span style="font-weight: bold" data-string="bsc_thesis">Trabajo de Fin de Grado</span>
+                                    <span style="font-weight: bold" data-string="bsc_thesis">BSc thesis</span>
                                     <q style="display:block">A review of Active Learning methods for classification problems</q>
                                     <ul>
-                                        <li><u><span data-string="research_on">Investigación en</span> Active Learning</u>, <span data-string="active_learning_desc">una técnica aplicable a Machine Learning cuando no se dispone de suficientes datos etiquetados</span></li>
-                                        <li><span data-string="calificacion">Calificación</span>: 10.0/10 - <span data-string="cum_laude">Matrícula de Honor</span></li>
+                                        <li><u><span data-string="research_on">Research on</span> Active Learning</u>, <span data-string="active_learning_desc">a Machine Learning technique suitable for scenarios where there isn't enough labelled data</span></li>
+                                        <li><span data-string="calificacion">Grade</span>: 10.0/10 - <span data-string="cum_laude">with honors (Cum Laude)</span></li>
                                     </ul>
-                                    <span style="font-weight: bold" data-string="internationalization">Internacionalización</span>
-                                    <p data-string="bsc_internat">
-                                        Programa Internacional en Inglés (parte de la carrera cursada en dicho idioma).
-                                        Programa de Movilidad Internacional en TU Delft.
-                                    </p>
+                                    <span style="font-weight: bold" data-string="internationalization">Internationalization</span>
+                                    <p data-string="bsc_internat">Large number of courses taken in English (as part of the International Program). International Mobility Program at TU Delft (Erasmus).</p>
                                 </div>
                             </div>
                             <!--<div class="timeline-box timeline-box-compact timeline-box-right">
@@ -212,18 +204,18 @@
                                 <div class="timeline-box-inner animate-left">
                                     <span class="arrow"></span>
                                     <div class="date"><span>2019 - 2021</span></div>
-                                    <h3 data-string="vg_title">Diploma de Especialización en Desarrollo de Videojuegos y Aplicaciones de Realidad Virtual</h3>
-                                    <h4 data-string="upna">Universidad Pública de Navarra</h4>
-                                    <p data-string="vg_content">Título Propio de la universidad impartido a lo largo de 6 semestres.</p>
-                                    <span style="font-weight: bold" data-string="vg_knowledge">Conocimientos adquiridos</span>
+                                    <h3 data-string="vg_title">Video Game and Virtual Reality Application Development (Specialization Diploma)</h3>
+                                    <h4 data-string="upna">Public University of Navarre (Spain)</h4>
+                                    <p data-string="vg_content">Six-semester-long program focused on videogame development and AR applications.</p>
+                                    <span style="font-weight: bold" data-string="vg_knowledge">Skills</span>
                                     <ul>
-                                        <li data-string="vg_knowledge_1">Programación de Videojuegos (Unity, Unreal...)</li>
-                                        <li data-string="vg_knowledge_2">Física de los Videojuegos</li>
-                                        <li data-string="vg_knowledge_3">Modelado y Animación 3D (Maya, Blender...)</li>
-                                        <li data-string="vg_knowledge_4">Inteligencia Artificial en los Videojuegos</li>
-                                        <li data-string="vg_knowledge_5">Pipeline, Guión y Producción de Videojuegos</li>
-                                        <li data-string="vg_knowledge_6">Desarrollo de Aplicaciones Nativas (Android, iOs)</li>
-                                        <li data-string="vg_knowledge_7">Desarrollo de Aplicaciones de Realidad Virtual</li>
+                                        <li data-string="vg_knowledge_1">Videogame programming (Unity, Unreal...)</li>
+                                        <li data-string="vg_knowledge_2">Physics applied to videogames</li>
+                                        <li data-string="vg_knowledge_3">3D modelling & animation (Maya, Blender...)</li>
+                                        <li data-string="vg_knowledge_4">Artificial Intelligence in videogames</li>
+                                        <li data-string="vg_knowledge_5">Pipelines, Scripting & Videogame Production</li>
+                                        <li data-string="vg_knowledge_6">Native application development (Android, iOs)</li>
+                                        <li data-string="vg_knowledge_7">Development of Augmented Reality Applications</li>
                                     </ul>
                                 </div>
                             </div>-->
@@ -234,13 +226,13 @@
                                     <div class="date"><span>2022</span></div>
                                     <h3 data-string="eras_title">Master Computer Science</h3>
                                     <h4>Delft University of Technology</h4>
-                                    <p data-string="eras_content">Programa de Intercambio Erasmus como parte del Grado en Ingeniería Informática.</p>
-                                    <span style="font-weight: bold" data-string="eras_courses">Asignaturas cursadas</span>
+                                    <p data-string="eras_content">Erasmus Exchange Program as part of my Bachelor's Degree in Computer Engineering</p>
+                                    <span style="font-weight: bold" data-string="eras_courses">Taken courses</span>
                                     <ul>
                                         <li data-string="eras_courses_1">Deep Learning</li>
-                                        <li data-string="eras_courses_2">Seguridad en Redes</li>
-                                        <li data-string="eras_courses_3">IoT y Redes Locales</li>
-                                        <li data-string="eras_courses_4">Lenguajes de Programación Web</li>
+                                        <li data-string="eras_courses_2">Network Security</li>
+                                        <li data-string="eras_courses_3">Wireless IoT and Local Area Networks</li>
+                                        <li data-string="eras_courses_4">Web Programming Languages</li>
                                     </ul>
                                 </div>
                             </div>
@@ -249,16 +241,16 @@
                                 <div class="timeline-box-inner animate-left">
                                     <span class="arrow"></span>
                                     <div class="date"><span>2022 - 2024</span></div>
-                                    <h3 data-string="msc_title">Máster Universitario en Ingeniería Informática</h3>
-                                    <h4 data-string="upna">Universidad Pública de Navarra</h4>
-                                    <p data-string="msc_1">Realicé este máster habilitante en modalidad dual, lo cual fue, sin duda, una forma excelente de combinar el enfoque más teórico de la universidad con aprender en base a experiencias reales en una empresa.</p>
-                                    <p data-string="msc_2">Además, tuve la oportunidad de realizar mi Trabajo de Fin de Máster en empresa, en el campo de la visión artificial, y con aplicación en producto.</p>
-                                    <p><span style="font-weight: bold" data-string="avg_score">Nota media</span>: 9.0/10</p>
-                                    <span style="font-weight: bold" data-string="msc_thesis">Trabajo de Fin de Máster</span>
+                                    <h3 data-string="msc_title">Master's Degree in Computer Science & Engineering</h3>
+                                    <h4 data-string="upna">Public University of Navarre (Spain)</h4>
+                                    <p data-string="msc_1">I took this Master's degree while working part-time as a software developer and Machine Learning engineer, which I would say was an excellent way of complementing university's more-theoretical approach with real-life experiences.</p>
+                                    <p data-string="msc_2">Moreover, I had the opportunity of carrying out my Master's Thesis at Veridas, in the field of Computer Vision, with a real application in product.</p>
+                                    <p><span style="font-weight: bold" data-string="avg_score">GPA</span>: 9.0/10</p>
+                                    <span style="font-weight: bold" data-string="msc_thesis">Master's Thesis</span>
                                     <q style="display:block">A Review of Instance Segmentation Models and Application for Identity Card Detection</q>
                                     <ul>
-                                        <li><u><span data-string="instance_segmentation_tfm_main">Investigación y aplicación de modelos de Segmentación de Instancias</span></u>, <span data-string="instance_segmentation_tfm_desc">un conjunto de técnicas de detección de objetos que permiten localizar y clasificar objetos en una imagen con gran precisión</span>.</li>
-                                        <li><span data-string="calificacion">Calificación</span>: 10.0/10</li>
+                                        <li><u><span data-string="instance_segmentation_tfm_main">Research and application of Instance Segmentation models</span></u>, <span data-string="instance_segmentation_tfm_desc">a set of object detection techniques that allow to locate and classify objects in an image with great precision</span>.</li>
+                                        <li><span data-string="calificacion">Grade</span>: 10.0/10</li>
                                     </ul>
                                 </div>
                             </div>
@@ -266,13 +258,13 @@
                     </div>
                 </div>
                 <div class="animate-up" id="certificaciones">
-                    <h3 class="fw-bold mt-3" data-string="certs">Idiomas y certificaciones</h3>
+                    <h3 class="fw-bold mt-3" data-string="certs">Languages & Certifications</h3>
                     <ul>
                         <li>
                             <svg class="cert-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/><path d="M4.3 7.5h15.4"/><path d="M4.3 16.5h15.4"/></svg>
-                            <h4><span data-string="english_adv">Inglés avanzado</span> <small>(CEFR C1)</small></h4>
+                            <h4><span data-string="english_adv">Advanced English</span> <small>(CEFR C1)</small></h4>
                             <p>University of Cambridge&nbsp;·&nbsp;2021</p>
-                            <p><span data-string="eoi_sabi">Escuela Oficial de Idiomas</span>&nbsp;·&nbsp;2019</p>
+                            <p><span data-string="eoi_sabi">Spain’s Language School</span>&nbsp;·&nbsp;2019</p>
                         </li>
                         <li>
                             <svg class="cert-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5A3 3 0 0 0 6 7.5a3 3 0 0 0-1.5 5.3A3 3 0 0 0 8 17.5a3 3 0 0 0 4 1.7V5.5A3 3 0 0 0 9 4.5z"/><path d="M15 4.5a3 3 0 0 1 3 3 3 3 0 0 1 1.5 5.3 3 3 0 0 1-3.5 4.7 3 3 0 0 1-4 1.7"/><path d="M7.5 10c1.2 1 2.6 1 4.5 0"/><path d="M12 10c1.9 1 3.3 1 4.5 0"/><path d="M8.6 14.6c1 .6 2 .6 3.4 0"/><path d="M12 14.6c1.4.6 2.4.6 3.4 0"/></svg>
@@ -281,13 +273,13 @@
                         </li>
                         <li>
                             <svg class="cert-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 16v-4.5l1.6-4.2A2 2 0 0 1 8 6h8a2 2 0 0 1 1.9 1.3l1.6 4.2V16z"/><path d="M4.5 11.5h15"/><path d="M3 10.5h1.5"/><path d="M19.5 10.5H21"/><circle cx="8" cy="13.4" r=".6"/><circle cx="16" cy="13.4" r=".6"/><path d="M5.8 16v1.2a1.4 1.4 0 0 0 1.4 1.4h1.6a1.4 1.4 0 0 0 1.4-1.4V16"/><path d="M13.8 16v1.2a1.4 1.4 0 0 0 1.4 1.4h1.6a1.4 1.4 0 0 0 1.4-1.4V16"/></svg>
-                            <h4>Permiso B <small data-string="driving_license">(carnet de conducir)</small></h4>
-                            <p><span data-string="dgt_hue">DGT</span>&nbsp;·&nbsp;2019</p>
+                            <h4>Permiso B <small data-string="driving_license">(driving license)</small></h4>
+                            <p><span data-string="dgt_hue">Spain</span>&nbsp;·&nbsp;2019</p>
                         </li>
                         <li>
                             <svg class="cert-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
-                            <h4 data-string="clarinet">Enseñanzas Profesionales de Clarinete</h4>
-                            <p><span data-string="cpm_sabi">Conservatorio Prof. de Música</span>&nbsp;·&nbsp;2017</p>
+                            <h4 data-string="clarinet">Professional Clarinet Studies</h4>
+                            <p><span data-string="cpm_sabi">Spain’s Music School</span>&nbsp;·&nbsp;2017</p>
                         </li>
                     </ul>
                 </div>
@@ -296,7 +288,7 @@
             <!-- EXPERIENCIA -->
             <section id="experiencia" class="section section-experience">
                 <div class="animate-up" data-animate-with="#experiencia .timeline-box">
-                    <h2 class="section-title" data-string="experience">Experiencia</h2>
+                    <h2 class="section-title" data-string="experience">Experience</h2>
                 </div>
                 <div class="timeline">
                     <div class="timeline-bar"></div>
@@ -305,28 +297,23 @@
                             <span class="dot"></span>
                             <div class="timeline-box-inner animate-right">
                                 <span class="arrow"></span>
-                                <!-- <div class="date"><span data-string="m_apr">Abril</span> 2018 - <span data-string="m_jan">Enero</span> 2022</div> -->
+                                <!-- <div class="date"><span data-string="m_apr">April</span> 2018 - <span data-string="m_jan">January</span> 2022</div> -->
                                 <div class="date"><span>2018 - 2022</span></div>
-                                <h3 data-string="fb_role">Responsable de Informática</h3>
+                                <h3 data-string="fb_role">IT manager</h3>
                                 <h4>Frutas Bruned, S.L.</h4>
-                                <p data-string="fb_content">
-                                    Durante varios años he realizado diversas labores esporádicas de instalación, despliegue y mantenimiento de hardware y software en esta PYME,
-                                    lo cual me ha aportado una visión de las necesidades reales de una empresa y me ha permitido enfrentarme a problemas del mundo real
-                                </p>
-                                <p class="mb-0" data-string="fb_tasks">Entre las labores que he realizado destacan:</p>
+                                <p data-string="fb_content">During several years, I have carried out several sporadic tasks concerning hardware and software deployment, installation and maintenance for this SME. These experiences have provided me with a broad vision of the real needs of a business and enabled me to face real-life problems.</p>
+                                <p class="mb-0" data-string="fb_tasks">Some tasks that I carried out include:</p>
                                 <ul>
                                     <li>
-                                        <span data-string="fb_tasks_1">Desplegar una red local a 1Gbps mediante cableado Cat6 en una nave industrial, servidor DHCP, redes WiFi, servidor de archivos NAS, etc.</span> <button type="button" class="project-link no-print" data-bs-toggle="modal" data-bs-target="#portfolio-details-lan"><span class="project-link-i" aria-hidden="true">i</span><span data-string="project_info">Info del proyecto</span></button>
+                                        <span data-string="fb_tasks_1">Deployment of a local area network in an industrial unit using Cat6 wiring, set up WiFi networks, DHCP & NAS servers, etc.</span> <button type="button" class="project-link no-print" data-bs-toggle="modal" data-bs-target="#portfolio-details-lan"><span class="project-link-i" aria-hidden="true">i</span><span data-string="project_info">Project info</span></button>
                                     </li>
                                     <li>
-                                        <span data-string="fb_tasks_2">Desarrollar desde cero una aplicación web para la venta de productos de alimentación online, con el foco puesto en crear una solución a medida.</span> <button type="button" class="project-link no-print" data-bs-toggle="modal" data-bs-target="#portfolio-details-app_fb"><span class="project-link-i" aria-hidden="true">i</span><span data-string="project_info">Info del proyecto</span></button>
+                                        <span data-string="fb_tasks_2">Development of a food delivery web application from scratch, focusing on customization and the business's needs.</span> <button type="button" class="project-link no-print" data-bs-toggle="modal" data-bs-target="#portfolio-details-app_fb"><span class="project-link-i" aria-hidden="true">i</span><span data-string="project_info">Project info</span></button>
                                     </li>
                                     <li>
-                                        <span data-string="fb_tasks_3">Instalar una red CCTV de videovigilancia con cámaras analógicas conectadas mediante cableado UTP y cámaras IP en las distintas sucursales de la empresa.</span> <button type="button" class="project-link no-print" data-bs-toggle="modal" data-bs-target="#portfolio-details-cctv"><span class="project-link-i" aria-hidden="true">i</span><span data-string="project_info">Info del proyecto</span></button>
+                                        <span data-string="fb_tasks_3">Installation of a CCTV surveillance system with analog cameras and UTP wiring, besides several IP camaras in different locations.</span> <button type="button" class="project-link no-print" data-bs-toggle="modal" data-bs-target="#portfolio-details-cctv"><span class="project-link-i" aria-hidden="true">i</span><span data-string="project_info">Project info</span></button>
                                     </li>
-                                    <li data-string="fb_tasks_4">
-                                        Instalación y configuración de equipos y redes, resolución de incidencias, etc.
-                                    </li>
+                                    <li data-string="fb_tasks_4">Deployment and setup of several networks and devices; web, email and SEO management, incident resolution, etc.</li>
                                 </ul>
                             </div>
                         </div>
@@ -334,32 +321,27 @@
                             <span class="dot"></span>
                             <div class="timeline-box-inner animate-left">
                                 <span class="arrow"></span>
-                                <!-- <div class="date"><span data-string="m_sep">Septiembre</span> 2021 - <span data-string="m_jan">Enero</span> 2022</div> -->
+                                <!-- <div class="date"><span data-string="m_sep">September</span> 2021 - <span data-string="m_jan">January</span> 2022</div> -->
                                 <div class="date"><span>2021 - 2022</span></div>
                                 <h3>Data Scientist & MLOps Developer</h3>
                                 <h4>Neuraptic AI</h4>
-                                <p data-string="neuraptic_1">
-                                    Durante un semestre como estudiante en prácticas, tuve la oportunidad de ver cómo se pueden aplicar soluciones inteligencia artificial a problemas reales.
-                                    Algunas de mis tareas fueron realizar réplicas de proyectos realizados anteriormente por la empresa e implementar algunas mejoras.
-                                </p>
-                                <p class="mb-2"><span data-string="neuraptic_2">Al final de mis práticas, comencé la investigación necesaria para mi TFG en el campo de Active Learning, un campo relativamente nuevo dentro de Machine Learning; el cual me ha permitido estudiar, implementar y aplicar algunos de los modelos más recientes de la literatura.</span> <button type="button" class="project-link no-print" data-bs-toggle="modal" data-bs-target="#portfolio-details-active_learning"><span class="project-link-i" aria-hidden="true">i</span><span data-string="project_info">Info del proyecto</span></button></p>
+                                <p data-string="neuraptic_1">During a semester as an intern, I had the great opportunity of getting to know how Artificial Intelligence solutions can be applied to real problems (mainly vision). Some of my tasks were to replicate previous projects, make some improvements on them, integrate the training and deployment processes in pipelines, etc.</p>
+                                <p class="mb-2"><span data-string="neuraptic_2">I also started my BSc Thesis in the field of Active Learning, which has allowed me to review and implement some state-of-the-art models in the literature.</span> <button type="button" class="project-link no-print" data-bs-toggle="modal" data-bs-target="#portfolio-details-active_learning"><span class="project-link-i" aria-hidden="true">i</span><span data-string="project_info">Project info</span></button></p>
                             </div>
                         </div>
                         <div class="timeline-box timeline-box-right">
                             <span class="dot"></span>
                             <div class="timeline-box-inner animate-left">
                                 <span class="arrow"></span>
-                                <!-- <div class="date"><span data-string="m_sep">Septiembre</span> 2022 - <span data-string="present">Presente</span></div> -->
+                                <!-- <div class="date"><span data-string="m_sep">September</span> 2022 - <span data-string="present">Present</span></div> -->
                                 <div class="date"><span>2022 - 2023</div>
                                 <h3>Software Developer</h3>
                                 <h4>Veridas</h4>
-                                <p data-string="veridas_1" class="mb-0">
-                                    Durante mi primer año en Veridas trabajé a tiempo parcial como desarrollador frontend de aplicaciones nativas mientras estudiaba el primer curso del Máster en Ingeniería Informática. Algunas de mis tareas fueron:
-                                </p>
+                                <p data-string="veridas_1" class="mb-0">During my first year in Veridas, I worked part-time as a frontend developer while taking my Master's degree, focusing on native apps. Some of my tasks included:</p>
                                 <ul>
-                                    <li data-string="veridas_1_1">Desarrollo de librerías y SDKs para Android, conocimientos avanzados de Kotlin y Gradle</li>
-                                    <li data-string="veridas_1_2">Creación de aplicaciones con arquitectura MVVM e inyección de dependencias</li>
-                                    <li data-string="veridas_1_3">Uso de pipelines CI/CD, control de versiones compartido, MRs, metodologías ágiles, etc.</li>
+                                    <li data-string="veridas_1_1">Libraries and SDKs development, with advanced Kotlin and Gradle knowledge</li>
+                                    <li data-string="veridas_1_2">Android apps creation, with MVVM architecture and dependency injection</li>
+                                    <li data-string="veridas_1_3">Usage of CI/CD pipelines, shared version control, MRs, agile methodologies and so on</li>
                                 </ul>
                             </div>
                         </div>
@@ -367,48 +349,40 @@
                             <span class="dot"></span>
                             <div class="timeline-box-inner animate-right">
                                 <span class="arrow"></span>
-                                <!-- <div class="date"><span data-string="m_sep">Septiembre</span> 2022 - <span data-string="present">Presente</span></div> -->
-                                <div class="date"><span>2023 - <i data-string="present">Presente</i></span></div>
+                                <!-- <div class="date"><span data-string="m_sep">September</span> 2022 - <span data-string="present">Present</span></div> -->
+                                <div class="date"><span>2023 - <i data-string="present">Present</i></span></div>
                                 <h3>Machine Learning Engineer</h3>
                                 <h4>Veridas</h4>
-                                <p data-string="veridas_2a">
-                                    Actualmente estoy trabajando como ingeniero de Machine Learning centrado en soluciones de visión artificial para el análisis de documentos de identidad, habiendo desarrollado modelos que acumulan millones de inferencias en producción.
-                                </p>
-                                <p data-string="veridas_2b">
-                                    Mis tareas comprenden desde la investigación y concepción de nuevos modelos desde cero, pasando por su integración y evaluación en producto, hasta el despliegue y monitorización de los mismos en producción.
-                                </p>
-                                <p data-string="veridas_2c">
-                                    Algunos de los problemas a los que me he enfrentado a nivel técnico incluyen la segmentación de instancias, el reconocimiento óptico de caracteres (OCR), la clasificación abierta (open set) y la detección de spoofing.
-                                </p>
-                                <p data-string="veridas_2d">
-                                    Además, he tenido la oportunidad de mentorizar a varios estudiantes, dirigir tanto TFGs como TFMs, participar activamente en la toma de decisiones y asistir a congresos internacionales como ICDAR.
-                                </p>
+                                <p data-string="veridas_2a">Currently, I'm working part-time as a Machine Learning Engineer focused on computer vision models for identity document analysis, such as object detection, classification, etc. I have developed models that accumulate millions of inferences in production.</p>
+                                <p data-string="veridas_2b">My tasks range from researching and conceiving new models from scratch, to their integration and evaluation in product, as well as their deployment and monitoring in production.</p>
+                                <p data-string="veridas_2c">Some of the problems I've tackled at a technical level include instance segmentation, optical character recognition (OCR), open set classification, and anti-spoofing.</p>
+                                <p data-string="veridas_2d">On top of that, I've had the opportunity of mentoring students, supervise both Bachelor's and Master's theses, actively participate in decision-making, and attend international conferences such as ICDAR.</p>
                             </div>
                         </div>
                     </div>
                 </div>
                 <div class="animate-up" id="numeros">
-                    <h3 class="fw-bold" data-string="numbers_title">En cifras</h3>
+                    <h3 class="fw-bold" data-string="numbers_title">In numbers</h3>
                     <ul>
                         <li>
                             <div class="num">12M+</div>
-                            <h4 data-string="num_inferences">Inferencias en producción</h4>
-                            <p data-string="num_inferences_note">Todos los días</p>
+                            <h4 data-string="num_inferences">Inferences in production</h4>
+                            <p data-string="num_inferences_note">Every single day</p>
                         </li>
                         <li>
                             <div class="num">5+</div>
-                            <h4 data-string="num_years">Años de experiencia</h4>
-                            <p data-string="num_years_note">IA y desarrollo de software</p>
+                            <h4 data-string="num_years">Years of experience</h4>
+                            <p data-string="num_years_note">AI & software development</p>
                         </li>
                         <li>
                             <div class="num">2</div>
-                            <h4 data-string="num_theses">Trabajos dirigidos</h4>
-                            <p data-string="num_theses_note">TFGs y TFMs</p>
+                            <h4 data-string="num_theses">Directed theses</h4>
+                            <p data-string="num_theses_note">BSc and MSc</p>
                         </li>
                         <li>
                             <div class="num">9.0</div>
-                            <h4 data-string="num_gpa">Nota media</h4>
-                            <p data-string="num_gpa_note">Mejor expediente del grado</p>
+                            <h4 data-string="num_gpa">Degree GPA</h4>
+                            <p data-string="num_gpa_note">Best BSc academic record</p>
                         </li>
                     </ul>
                 </div>
@@ -416,14 +390,14 @@
 
             <!-- PROYECTOS -->
             <section id="portfolio" class="section-portfolio animate-up">
-                <h2 data-string="portfolio">Portafolio</h2>
-                <p class="txt-center subtitle"><span class="only-print" data-string="more_info_web">Se puede encontrar más información sobre ellos en mi página web.</span></p>
+                <h2 data-string="portfolio">Portfolio</h2>
+                <p class="txt-center subtitle"><span class="only-print" data-string="more_info_web">Detailed information about them can be found on my webpage.</span></p>
                 <div class="filter">
                     <div class="filter-inner">
                         <span id="portfolio-tag-indicator" class="filter-pill"></span>
-                        <button class="portfolio-filter" data-filter="*" data-string="tag_all">Todos</button>
-                        <button class="portfolio-filter" data-filter=".pub" data-string="tag_pub">Publicaciones</button>
-                        <button class="portfolio-filter" data-filter=".ia" data-string="tag_ai"><span class="tag-long">Inteligencia artificial</span><span class="tag-short">IA</span></button>
+                        <button class="portfolio-filter" data-filter="*" data-string="tag_all">All</button>
+                        <button class="portfolio-filter" data-filter=".pub" data-string="tag_pub">Publications</button>
+                        <button class="portfolio-filter" data-filter=".ia" data-string="tag_ai"><span class="tag-long">Artificial Intelligence</span><span class="tag-short">AI</span></button>
                         <button class="portfolio-filter" data-filter=".sw" data-string="tag_sw">Software</button>
                         <button class="portfolio-filter" data-filter=".hw" data-string="tag_hw">Hardware</button>
                     </div>
@@ -441,7 +415,7 @@
                                         <h4 class="portfolio-cat" data-string="{{ project.category.string_id }}">{{ project.category.static_value }}</h4>
                                         {% endif %}
                                         <p class="text-center mb-2">
-                                            <button type="button" class="project-more card-more no-print" data-bs-toggle="modal" data-bs-target="#portfolio-details-{{ project.id }}"><span data-string="view_project">Ver proyecto</span></button>
+                                            <button type="button" class="project-more card-more no-print" data-bs-toggle="modal" data-bs-target="#portfolio-details-{{ project.id }}"><span data-string="view_project">View project</span></button>
                                         </p>
                                     </div>
                                 </figcaption>
@@ -467,7 +441,7 @@
                                         {{ project.html.static_value }}
                                     </div>
                                     {% if project.technologies and project.technologies|length > 0 %}
-                                    <p class="modal-tech-label" data-string="used_technologies">Tecnologías utilizadas</p>
+                                    <p class="modal-tech-label" data-string="used_technologies">Used technologies</p>
                                     <ul class="tech-chips">{% for tech in project.technologies %}<li>{{ tech }}</li>{% endfor %}</ul>
                                     {% endif %}
                                 </div>
@@ -485,7 +459,7 @@
 
             <!-- APTITUDES -->
             <section id="skills" class="animate-up">
-                <h2 data-string="knowledge">Conocimientos</h2>
+                <h2 data-string="knowledge">Skills</h2>
                 <div class="section-box p-5">
                     {% for section in skills %}
                     <h3 class="fw-bold" data-string="{{ section.title.string_id }}">{{ section.title.static_value }}</h3>
@@ -513,8 +487,8 @@
             <!-- CONTACTO -->
             <section id="contact">
                 <div class="animate-up">
-                    <h2 class="section-title" data-string="contact_me">¡Contáctame!</h2>
-                    <p class="txt-center subtitle" data-string="contact_brief">No dudes en ponerte en contacto conmigo a través de correo electrónico o LinkedIn.</p>
+                    <h2 class="section-title" data-string="contact_me">Contact me!</h2>
+                    <p class="txt-center subtitle" data-string="contact_brief">Don't hesitate to get in touch via email or LinkedIn.</p>
                     <div class="text-center h5 text-secondary">
                         <a class="mailto_link contact-mail" rel="noreferrer" target="_blank" role="button" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="h2 icon-mail-solid" aria-hidden="true"></i><span class="contact-mail-text"><span class="contact-mail-inner"><span data-string="email_addr">******</span><span>@</span>jorgebruned.com</span></span></a>
                         <a href="https://www.linkedin.com/in/jorge-bruned-alam%C3%A1n-439a4762/" rel="noreferrer" target="_blank" title="Jorge Bruned Alamán" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="h2 icon-linkedin" title="LinkedIn" onmouseover="this.title=''"></i></a>
@@ -530,7 +504,7 @@
             </section>
         </div>
         <a class="btn hidden-right mibg icon-btn chevron-btn" href="#" id="btn-scroll-top">
-            <span class="visually-hidden" data-string="back_to_top">Volver arriba</span>
+            <span class="visually-hidden" data-string="back_to_top">Back to top</span>
             <span class="chevron-flip">
                 <span class="chevron chevron-lead"><span class="arm"></span><span class="arm"></span></span>
                 <span class="chevron chevron-echo"><span class="drift"><span class="arm"></span><span class="arm"></span></span></span>
@@ -543,14 +517,12 @@
         <div class="modal-dialog modal-fullscreen-md-down modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
-                    <p class="modal-title" id="pdf-modal-title" data-string="pdf_modal_title">Descargar como PDF</p>
+                    <p class="modal-title" id="pdf-modal-title" data-string="pdf_modal_title">Download as PDF</p>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body text-center p-4">
-                    <p data-string="pdf_modal_text">
-                        Si quieres, puedes descargar una versión en PDF optimizada para imprimir haciendo clic en el siguiente enlace. No obstante, te recomiendo visitar esta página web, donde siempre encontrarás la versión más actualizada, ¡e interactiva!
-                    </p>
-                    <a target="_blank" class="btn btn-upper mibg text-white mt-3 mb-1"><i class="me-2 icon-download"></i><span data-string="pdf_modal_title">Descargar como PDF</span></a>
+                    <p data-string="pdf_modal_text">If you want, you can download an optimized PDF version for printing. However, I recommend you to visit this website, where you will always find the last version, and in an interactive format.</p>
+                    <a target="_blank" class="btn btn-upper mibg text-white mt-3 mb-1"><i class="me-2 icon-download"></i><span data-string="pdf_modal_title">Download as PDF</span></a>
                 </div>
             </div>
         </div>

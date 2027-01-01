@@ -38,11 +38,54 @@ const translations = {
     'en': EN,
     'es': ES
 };
-const HTML_HARDCODED_LANG = 'es',
+const HTML_HARDCODED_LANG = document.documentElement.lang,      // English everywhere but at /es
+      IS_HOME = !!document.getElementById('about'),
       DEBUG = false;
 let loaded_hardcoded_lang = false;
 function curr_lang() {
     return document.documentElement.lang.substring(0, 2).toLowerCase();
+}
+/**
+ * The pages are in English and strings.js has the Spanish, so they can be switched at once. Only /es is in Spanish:
+ * there, the English is taken from the page that has it, the one at /
+ */
+let english = null;
+function load_strings(lang) {
+    if (lang !== 'en' || HTML_HARDCODED_LANG === 'en')
+        return Promise.resolve();
+    english = english || fetch('/').then(response => {
+        if (!response.ok)
+            throw new Error(response.status);
+        return response.text();
+    }).then(html => {
+        new DOMParser().parseFromString(html, 'text/html').querySelectorAll('[data-string]').forEach(elem => {
+            EN[elem.dataset.string] = elem.innerHTML;
+        });
+    }).catch(error => {
+        english = null;     // to try again next time
+        throw error;
+    });
+    return english;
+}
+/** The language goes with the visitor from page to page. What the switch says is kept for the next visits too */
+function save_lang(lang, next_visits) {
+    try {
+        sessionStorage.lang = lang;
+        if (next_visits)
+            localStorage.lang = lang;
+    } catch (error) {}      // (a browser that does not let pages save anything)
+}
+function saved_lang() {
+    try {
+        return sessionStorage.lang || localStorage.lang;
+    } catch (error) {
+        return null;
+    }
+}
+/** The language to open the page in: the home page has an address for each one, the blog takes the one of the visitor */
+function first_lang() {
+    const asked = new URLSearchParams(window.location.search).get('lang');
+    return IS_HOME ? HTML_HARDCODED_LANG : (asked || saved_lang()) === 'es' ? 'es' : 'en';
 }
 let callbackActiveFilter = null;
 function translate(lang = 'en') {
@@ -59,8 +102,10 @@ function translate(lang = 'en') {
     document.documentElement.lang = lang;
     let strings = translations[lang],
         list_translate = document.querySelectorAll('[data-string]');
-    document.querySelector('meta[name="description"]').setAttribute("content", strings['description']);
+    if (IS_HOME)        // (those of the blog are only in English)
+        document.querySelector('meta[name="description"]').setAttribute("content", strings['description']);
     document.getElementById('lang-switch').checked = lang !== 'es';
+    document.querySelectorAll('a[href="/"], a[href="/es"]').forEach(link => link.setAttribute('href', lang === 'es' ? '/es' : '/'));
     for (let i=0; i < list_translate.length; i++) {
         let elem_translate = list_translate[i],
             string_name = elem_translate.getAttribute("data-string");
@@ -167,6 +212,18 @@ function text_on_screen() {
     return chosen;
 }
 async function switch_language(lang) {
+    const button = document.getElementById('lang-switch'), wanted = button.checked;
+    try {
+        await load_strings(lang);
+    } catch (error) {       // no connection: it stays in the language it was
+        button.checked = curr_lang() !== 'es';
+        return;
+    }
+    if (button.checked !== wanted)
+        return;             // switched back while it was loading
+    save_lang(lang, true);
+    if (IS_HOME)        // the address goes with the language
+        history.replaceState(history.state, '', (lang === 'es' ? '/es' : '/') + window.location.search + window.location.hash);
     if (switching)
         switching.animations.forEach(a => a.cancel());   // a switch that was still running
     if (!Element.prototype.animate || document.readyState !== 'complete'
@@ -265,11 +322,10 @@ $(window).on("load", function() {
     document.getElementById('lang-switch').onchange = () => {
         switch_language(document.getElementById('lang-switch').checked ? 'en' : 'es');
     }
-    const path_url = window.location.pathname,
-          path_lang = path_url == "/es" || path_url == "/en" ? path_url.substring(1) : null,
-          get_url = window.location.search || '',
-          get_lang = get_url.indexOf("lang") > -1 ? get_url.split("lang")[1].substr(1) : null;
-    translate(path_lang || get_lang || window.navigator.userLanguage || window.navigator.language);
+    if (IS_HOME)
+        save_lang(first_lang(), false);
+    translate(first_lang());
+    setTimeout(() => load_strings('en').catch(() => {}), 2000);     // ready for the switch (only does something at /es)
 
     // Scroll animations (navbar and animate-*)
     let animated = Array.prototype.slice.call(document.querySelectorAll("[class*='animate-']")),
