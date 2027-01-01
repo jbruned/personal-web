@@ -1,8 +1,6 @@
 /*
- * Custom icon font & print stylesheet
+ * The pages load the icon font and print.css before this file (as links: an @import here would make them wait for it)
  */
-@import "fonts/jbruned-icons.css?{{ hashes.icons_font if hashes and hashes.icons_font }}";
-@import "print.css?{{ hashes.print_css if hashes and hashes.print_css }}" print;
 
 /*
  * Open Sans, from this server: the files of Google Fonts (one for all the weights, only the Latin characters). Its
@@ -755,9 +753,10 @@ header {
        neither where it starts nor where it ends shows as an edge), a half-black layer that dims the picture,
        and the picture. They are plain background layers on purpose: a filter or a mask here makes some
        browsers draw the picture in tiles that do not match (visible as squares in Chrome on Linux) */
-    background-image: linear-gradient(to bottom, rgba(var(--page-bg-rgb), 0.0000) 0.0%, rgba(var(--page-bg-rgb), 0.0051) 8.3%, rgba(var(--page-bg-rgb), 0.0355) 16.7%, rgba(var(--page-bg-rgb), 0.1035) 25.0%, rgba(var(--page-bg-rgb), 0.2099) 33.3%, rgba(var(--page-bg-rgb), 0.3466) 41.7%, rgba(var(--page-bg-rgb), 0.5000) 50.0%, rgba(var(--page-bg-rgb), 0.6534) 58.3%, rgba(var(--page-bg-rgb), 0.7901) 66.7%, rgba(var(--page-bg-rgb), 0.8965) 75.0%, rgba(var(--page-bg-rgb), 0.9645) 83.3%, rgba(var(--page-bg-rgb), 0.9949) 91.7%, rgba(var(--page-bg-rgb), 1.0000) 100.0%),
+    --header-fade: linear-gradient(to bottom, rgba(var(--page-bg-rgb), 0.0000) 0.0%, rgba(var(--page-bg-rgb), 0.0051) 8.3%, rgba(var(--page-bg-rgb), 0.0355) 16.7%, rgba(var(--page-bg-rgb), 0.1035) 25.0%, rgba(var(--page-bg-rgb), 0.2099) 33.3%, rgba(var(--page-bg-rgb), 0.3466) 41.7%, rgba(var(--page-bg-rgb), 0.5000) 50.0%, rgba(var(--page-bg-rgb), 0.6534) 58.3%, rgba(var(--page-bg-rgb), 0.7901) 66.7%, rgba(var(--page-bg-rgb), 0.8965) 75.0%, rgba(var(--page-bg-rgb), 0.9645) 83.3%, rgba(var(--page-bg-rgb), 0.9949) 91.7%, rgba(var(--page-bg-rgb), 1.0000) 100.0%);
+    background-image: var(--header-fade),
                       linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
-                      url('{{ header_picture }}');
+                      url('{{ header_pictures.full }}');
     background-size: 100% 220px, 100% 100%, cover;
     background-position: bottom, top, top;
     background-repeat: no-repeat;
@@ -766,6 +765,13 @@ header {
        with the whole picture: that width, and moved up 86 / 2200 of it. */
     background-size: 100% 220px, 100% 100%, max(100cqw, 1275.3623px) auto;
     background-position: bottom, top, 50% calc(max(100cqw, 1275.3623px) * -0.0390909);
+}
+@media (max-width: 767px) {
+    /* Only the centre is on screen: the same picture without its sides, 1324 px wide instead of 2200 */
+    .header-bg-picture {
+        background-image: var(--header-fade), linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('{{ header_pictures.phone }}');
+        background-size: 100% 220px, 100% 100%, calc(1275.3623px * 1324 / 2200) auto;
+    }
 }
 .navbar {
     /* Only the colours fade. The items are moved by script.js (navbar_morph), so the layout changes at once */
@@ -881,7 +887,7 @@ header {
         width: min(100cqw, calc(100cqh * 1200 / 1195));
         aspect-ratio: 1200 / 1195;
     }
-    #about .about-photo-fit > img {
+    #about .about-photo-fit > picture > img {
         position: absolute;
         inset: 0;
         height: 100%;
@@ -903,6 +909,9 @@ header {
         /* follows the photo sideways only: its clipped bottom edge has to stay on the card's edge */
         transform: translate3d(var(--photo-x, 0px), 0, 0);
     }
+}
+.about-photo-fit > picture {
+    display: contents;  /* the layout only sees the image */
 }
 #about ul {
     margin: 0;

@@ -12,5 +12,7 @@ CV_Jorge_Bruned*.pdf
 /assets/fonts/*
 *.thumb.webp
 *.view.webp
+*.phone.webp
+*.phone_header.webp
 !/assets/fonts/*.json
 **.fontello*

@@ -20,13 +20,17 @@ from common import ASSETS_DIR_NAME, VERBOSE_INFO, VERBOSE_WARNING, log
 # The folders with pictures that get versions (with "/"), and the single pictures of other folders
 PROCESSED_DIRS = [ASSETS_DIR_NAME + "/portfolio", ASSETS_DIR_NAME + "/blog"]
 HEADER_PICTURE = ASSETS_DIR_NAME + "/img/bg.jpg"
-PROCESSED_FILES = [HEADER_PICTURE]
+PORTRAIT = ASSETS_DIR_NAME + "/img/jbruned_leaning.webp"
+PROCESSED_FILES = [HEADER_PICTURE, PORTRAIT]
+PUBLISHED_ORIGINALS = [PORTRAIT]    # used as they are too
 VERSION_DIRS = PROCESSED_DIRS + [os.path.dirname(file) for file in PROCESSED_FILES]
 PICTURE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")   # (the blog folder has other things, such as a PDF)
 # Most originals are JPEGs already, so a WebP made from them adds a second round of artifacts: the quality is high
 VARIANTS = {
     "thumb": {"width": 800, "quality": 90},    # a card is at most about 380 px wide: 800 is sharp on a 2x screen
     "view": {"width": 2400, "quality": 90},
+    "phone": {"width": 800, "quality": 88},     # the portrait on phones
+    "phone_header": {"width": 1324, "quality": 85, "crop": 1324},    # the centre of the header picture (see style.css)
 }
 LOSSLESS_TOLERANCE = 1.5   # a PNG (a screenshot, flat colours) is kept lossless if that is not much bigger than lossy
 VERSION = "4"   # change it to make all the versions again (a new way to make them)
@@ -38,7 +42,12 @@ def is_generated(file: str) -> bool:
 
 
 def is_original(path: str) -> bool:
-    """A picture that has versions and is not one of them (the originals are not published)"""
+    """A picture that is only there to make its versions: it is not published"""
+    return has_versions(path) and os.path.normpath(path).replace(os.sep, "/") not in PUBLISHED_ORIGINALS
+
+
+def has_versions(path: str) -> bool:
+    """A picture from which versions are made (and not one of them)"""
     path = os.path.normpath(path).replace(os.sep, "/")
     return path in PROCESSED_FILES or (
         os.path.dirname(path) in PROCESSED_DIRS and path.lower().endswith(PICTURE_EXTENSIONS) and not is_generated(path)
@@ -55,7 +64,8 @@ def _digest(source: str, variant: str) -> str:
     settings = VARIANTS[variant]
     with open(source, "rb") as f:
         content = f.read()
-    return sha1(content + f"{VERSION}:{variant}:{settings['width']}:{settings['quality']}".encode()).hexdigest()[:10]
+    crop = f":{settings['crop']}" if "crop" in settings else ""
+    return sha1(content + f"{VERSION}:{variant}:{settings['width']}:{settings['quality']}{crop}".encode()).hexdigest()[:10]
 
 
 def _make(source: str, target: str, variant: str):
@@ -64,6 +74,9 @@ def _make(source: str, target: str, variant: str):
         image = ImageOps.exif_transpose(image)
         if image.mode not in ("RGB", "RGBA"):
             image = image.convert("RGBA" if "transparency" in image.info or image.mode in ("P", "LA") else "RGB")
+        if image.width > settings.get("crop", image.width):     # the sides out
+            left = (image.width - settings["crop"]) // 2
+            image = image.crop((left, 0, left + settings["crop"], image.height))
         if image.width > settings["width"]:
             image = image.resize((settings["width"], round(image.height * settings["width"] / image.width)), Image.LANCZOS)
         encoded = io.BytesIO()
@@ -79,12 +92,12 @@ def _make(source: str, target: str, variant: str):
 
 def version_url(url: str, variant: str, base_path: str, used: set) -> str:
     """
-    The URL of the version of a picture (url: "/assets/<folder>/<name>.<ext>", see is_original).
+    The URL of the version of a picture (url: "/assets/<folder>/<name>.<ext>", see has_versions).
     It is made if it does not exist yet. If it is not there (or it has no versions) the URL is returned as it is.
     `used` gets the generated file, so that the ones that are not used any more can be removed (remove_unused).
     """
     folder, name = os.path.split(url.lstrip("/"))
-    if not is_original(url.lstrip("/")):
+    if not has_versions(url.lstrip("/")):
         return url
     source = os.path.join(base_path, *folder.split("/"), name)
     if not os.path.isfile(source):

@@ -6,6 +6,8 @@ from time import sleep
 from typing import Tuple
 from jinja2 import Environment
 from markdown import markdown
+from rcssmin import cssmin
+from rjsmin import jsmin
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
@@ -22,6 +24,13 @@ JINJA_ENV = Environment(
 def Template(path: str):
     return JINJA_ENV.from_string(path)
 
+def minify(content: str, minifier: callable) -> str:
+    """
+    Takes the comments and the spaces out of the generated CSS and JS. The names stay, so it can still be read in the
+    browser. Not in live mode, where the code is as it was written
+    """
+    return content if "--live" in argv else minifier(content)
+
 def build_blog_post(template: str, content: str, asset_hashes: callable, picture: callable):
     """
     Build a blog post from a template and content
@@ -37,7 +46,11 @@ def build_blog_post(template: str, content: str, asset_hashes: callable, picture
         metadata["thumbnail"] = picture(metadata["thumbnail"], "thumb")
     metadata["content"] = parse_content(content, picture)
     # Return the rendered template
-    return Template(template).render(post=metadata, hashes=asset_hashes()), metadata
+    return Template(template).render(
+        post=metadata,
+        hashes=asset_hashes(),
+        header_pictures=header_pictures(picture)
+    ), metadata
 
 def extract_metadata(content: str) -> Tuple[dict, str]:
     """
@@ -234,7 +247,7 @@ def build_blog_index(
     index_file: str,
     sitemap_file: str,
     asset_hashes: callable,
-    default_thumbnail: str
+    picture: callable
 ):
     """
     Build the blog index from a template and content
@@ -244,7 +257,7 @@ def build_blog_index(
     - index_file: path to the output index file
     - sitemap_file: path to the output sitemap file
     - asset_hashes: callable to compute the dictionary of hashes for the assets
-    - default_thumbnail: picture of the posts that have none
+    - picture: callable (url, variant) to get the lighter version of a picture (see images.py)
     """
     if not os.path.exists(index_template_path) or not os.path.isfile(index_template_path):
         abort("The template path doesn't exist or isn't a file")
@@ -267,7 +280,8 @@ def build_blog_index(
         f.write(Template(template).render(
             posts=posts,
             tags=list(tags.values()),
-            default_thumbnail=default_thumbnail,
+            default_thumbnail=header_pictures(picture)["full"],
+            header_pictures=header_pictures(picture),
             hashes=asset_hashes()
         ))
     log("Built index")
@@ -347,6 +361,13 @@ def get_static_string(string: dict, name: str) -> dict:
     }
     
 
+def header_pictures(picture: callable) -> dict:
+    """
+    The URLs of the picture of the header: whole, and the part of it that phones show
+    """
+    url = f"/{images.HEADER_PICTURE}"
+    return {"full": picture(url, "view"), "phone": picture(url, "phone_header")}
+
 def build_index(index_template: str, index_file: str, asset_hashes: callable, picture: callable,
                 projects_json: str, skills_json: str,
                 strings_template: str, strings_file: str,
@@ -408,24 +429,25 @@ def build_index(index_template: str, index_file: str, asset_hashes: callable, pi
     # Build the strings file
     strings_template = open(strings_template, "r").read()
     with open(strings_file, "w") as f:
-        f.write(Template(strings_template).render(strings=string_translations))
+        f.write(minify(Template(strings_template).render(strings=string_translations), jsmin))
     # Build the script and style files (update imports' hashes)
     script_template = open(script_template, "r").read()
     with open(script_file, "w") as f:
-        f.write(Template(script_template).render(hashes=asset_hashes()))
+        f.write(minify(Template(script_template).render(hashes=asset_hashes()), jsmin))
     style_template = open(style_template, "r").read()
     with open(style_file, "w") as f:
-        f.write(Template(style_template).render(
-            hashes=asset_hashes(),
-            header_picture=picture(f"/{images.HEADER_PICTURE}", "view")
-        ))
+        f.write(minify(Template(style_template).render(
+            header_pictures=header_pictures(picture)
+        ), cssmin))
     # Build the index file
     index_template = open(index_template, "r").read()
     with open(index_file, "w") as f:
         f.write(Template(index_template).render(
             projects=projects,
             skills=skills,
-            hashes=asset_hashes()
+            hashes=asset_hashes(),
+            header_pictures=header_pictures(picture),
+            portrait_phone=picture(f"/{images.PORTRAIT}", "phone")
         ))
     log("Built index")
 
@@ -496,7 +518,7 @@ def build(BASE_PATH: str):
         os.path.join(OUTPUT_FOLDER, f"{BLOG_URL}.html"),
         os.path.join(OUTPUT_FOLDER, SITEMAP_URL),
         asset_hashes,
-        picture(f"/{images.HEADER_PICTURE}", "view")
+        picture
     )
     images.remove_unused(BASE_PATH, used_pictures)
     log("Done!", header=True)
