@@ -1139,6 +1139,13 @@ header {
     inherits: true;
     initial-value: 0;
 }
+/* These change with every move of the pointer: not inherited, so that the browser does not have to go through everything
+   inside the card each time. The pseudo-elements that use them ask for them (inherit) */
+@property --mx { syntax: "*"; inherits: false; }
+@property --my { syntax: "*"; inherits: false; }
+@property --tab-x { syntax: "*"; inherits: false; }
+@property --tab-y { syntax: "*"; inherits: false; }
+@property --card-t { syntax: "*"; inherits: false; }
 @media screen {
     #about .section-box,
     #blog > .section-box {
@@ -1190,6 +1197,8 @@ header {
     .timeline-box-inner::before,
     #skills .section-box::before,
     .timeline-box-inner .arrow::after {
+        --mx: inherit;
+        --my: inherit;
         pointer-events: none;
         background: radial-gradient(var(--spot-size, 360px) circle at var(--mx, 50%) var(--my, 50%),
                     rgba(255, 152, 1, var(--spot-strong, 0.06)), rgba(255, 152, 1, var(--spot-weak, 0.02)) 45%, transparent 72%);
@@ -1934,11 +1943,7 @@ header {
         translate: var(--date-t, none);
     }
     /* The triangle that joins the card to the timeline is a separate element outside the card. It gets the same
-       spotlight, with the pointer relative to itself (--ax, --ay are set in script.js) */
-    .timeline-box-inner .arrow {
-        --mx: var(--ax, 50%);
-        --my: var(--ay, 50%);
-    }
+       spotlight, with the pointer relative to itself (script.js sets its own --mx, --my) */
     .timeline-box-inner .arrow::after {
         content: "";
     }
@@ -3065,6 +3070,8 @@ body::-webkit-scrollbar-thumb:hover {
             position: absolute;
             bottom: 0;
             z-index: -1;
+            --tab-x: inherit;
+            --tab-y: inherit;
             background: radial-gradient(var(--spot-size) circle at calc(var(--tab-x, 0px) + var(--from, 0px)) var(--tab-y, 0px),
                         rgba(255, 152, 1, calc(var(--spot-strong) * var(--spot))),
                         rgba(255, 152, 1, calc(var(--spot-weak) * var(--spot))) 45%, transparent 72%), #fff;

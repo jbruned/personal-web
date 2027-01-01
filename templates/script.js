@@ -328,9 +328,10 @@ $(window).on("load", function() {
 
     // Animate when the user scrolls
     animate_on_scroll(false, 0);
-    $(window).scroll(() => {
-        animate_on_scroll();
-    });
+    let scroll_frame = 0;   // once per frame at most
+    window.addEventListener('scroll', () => {
+        scroll_frame = scroll_frame || requestAnimationFrame(() => { scroll_frame = 0; animate_on_scroll(); });
+    }, { passive: true });
 
     // Initialize Isotope JS (the current implementation only allows one filter group per page)
     const filter = $('.grid').isotope({
@@ -750,9 +751,12 @@ function spotlight(card, { also = null, pulse = true } = {}) {
 
 /** Moves a pair of numbers towards a target, a fraction of the remaining distance per frame, calling draw(value) on each */
 function chaser(draw, ease = 0.11) {
-    let target = [0, 0], value = [0, 0], frame = 0;
-    const step = () => {
-        value = value.map((v, i) => v + (target[i] - v) * ease);
+    let target = [0, 0], value = [0, 0], frame = 0, last = 0;
+    const step = now => {
+        // The fraction is for a frame of 1/60 s: on slower (or faster) screens it takes the same time, with other steps
+        const part = 1 - Math.pow(1 - ease, Math.min(Math.max(now - last, 1), 100) / (1000 / 60));
+        last = now;
+        value = value.map((v, i) => v + (target[i] - v) * part);
         const settled = value.every((v, i) => Math.abs(target[i] - v) < 0.003);
         if (settled)
             value = target.slice();
@@ -763,8 +767,10 @@ function chaser(draw, ease = 0.11) {
         get value() { return value; },
         to(t) {
             target = t;
-            if (!frame)
+            if (!frame) {
+                last = performance.now();
                 frame = requestAnimationFrame(step);
+            }
         }
     };
 }
@@ -846,14 +852,14 @@ function pull_towards_pointer(card, max, draw) {
           DATE_PARALLAX = 0;  // the date tab: extra movement on top of the card's, sideways only, in px (0 = off)
     document.querySelectorAll('.timeline-box-inner').forEach(card => {
         // The triangle that joins the card to the timeline sits outside the card, so it gets the pointer
-        // relative to itself (--ax, --ay), for its own spotlight
+        // relative to itself (its own --mx, --my), for its own spotlight
         const arrow = card.querySelector('.arrow'), onLeft = !!card.closest('.timeline-box-left');
         const follow = e => {
             if (!arrow)
                 return;
             const a = arrow.getBoundingClientRect();
-            card.style.setProperty('--ax', (e.clientX - a.left - (onLeft ? 0 : 2)) + 'px');
-            card.style.setProperty('--ay', (e.clientY - a.top) + 'px');
+            arrow.style.setProperty('--mx', (e.clientX - a.left - (onLeft ? 0 : 2)) + 'px');
+            arrow.style.setProperty('--my', (e.clientY - a.top) + 'px');
         };
         spotlight(card, { also: follow });
         if (motion_ok)
@@ -1958,7 +1964,11 @@ let navbar_morph = change => change();
             top += e.offsetTop;
         return top;
     };
+    let shown = -1;
     const setCurrent = current => {
+        if (current === shown)
+            return;   // (this runs while scrolling)
+        shown = current;
         entries.forEach((e, i) => e.link.classList.toggle('active', i === current));
         place();
     };
