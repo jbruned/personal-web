@@ -1353,8 +1353,8 @@ header {
         margin: 0;
     }
     #about h2.profile-position {
-        font-size: var(--role-size, 16px);  /* set by script.js: as wide as the name */
-        line-height: var(--role-lh, 1.2);   /* set by script.js: the same in every language, so the card keeps its height */
+        font-size: var(--role-size, 16px);  /* set by script.js: as wide as the name, the same in every language */
+        line-height: 1.2;
         color: #5d6472;
         margin-top: 8px;
         padding-bottom: 24px;
@@ -1375,6 +1375,20 @@ header {
     #about ul>li>span {
         margin-left: 110px;
         line-height: 22px;
+    }
+    /* Narrow phones: room for the email address */
+    @media (max-width: 374px) {
+        #about ul>li>strong {
+            width: 84px;
+        }
+        #about ul>li>span {
+            margin-left: 84px;
+        }
+    }
+    @media (max-width: 345px) {
+        #about ul>li a.mailto_link {
+            font-size: 13px;
+        }
     }
     #about ul small {
         font-size: 12px;

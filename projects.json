@@ -37,7 +37,7 @@
             "ES": {
                 "title": "Investigación y aplicación de técnicas de Segmentación de Instancias",
                 "category": "Deep Learning",
-                "html": "<p>Mi TFM, centrado en modelos de Detección de Objetos y Segmentación de Instancias, tiene dos principales componentes:</p><ul><li>Componente académico: <b>revisión del estado del arte</b> sobre técnicas de Detección de Objetos y Segmentación de Instancias y comparativa de diversos arquitecturas.</li><li>Componente aplicado: desarrollo de un modelo de Segmentación de Instancias para resolver un caso de uso real para la empresa <em>Veridas</em>.</li></ul><p>Se abarcaron todas las etapas de un proyecto de Machine Learning: recopilación de datos, preprocesamiento, entrenamiento del modelo, evaluación, optimización, despliegue, etc.</p><p><i>Nota: los documentos de identidad que aparecen en la imagen de muestra son de dominio público y no contienen información sensible.</i></p>",
+                "html": "<p>Mi TFM, centrado en modelos de Detección de Objetos y Segmentación de Instancias, tiene dos componentes principales:</p><ul><li>Componente académico: <b>revisión del estado del arte</b> sobre técnicas de Detección de Objetos y Segmentación de Instancias y comparativa de diversas arquitecturas.</li><li>Componente aplicado: desarrollo de un modelo de Segmentación de Instancias para resolver un caso de uso real para la empresa <em>Veridas</em>.</li></ul><p>Se abarcaron todas las etapas de un proyecto de Machine Learning: recopilación de datos, preprocesamiento, entrenamiento del modelo, evaluación, optimización, despliegue, etc.</p><p><i>Nota: los documentos de identidad que aparecen en la imagen de muestra son de dominio público y no contienen información sensible.</i></p>",
                 "btn_text": "Ver en YouTube"
             },
             "EN": {
@@ -121,13 +121,13 @@
             "ES": {
                 "title": "Investigación sobre Active Learning",
                 "category": "Machine Learning",
-                "html": "<p>En mi Trabajo de Fin de Grado, titulado <q>A review of Active Learning methods for classification problems</q>, tuve la oportunidad de investigar el estado del arte de <i>Active Learning</i>.</p><p>Active Learning es un conjunto de técnicas de Machine Learning últiles en situaciones donde no se dispone de suficientes datos etiquetados, cuyo objetivo es optimizar el proceso de obtención de nuevas etiquetas.</p>",
+                "html": "<p>En mi Trabajo de Fin de Grado, titulado <q>A review of Active Learning methods for classification problems</q>, tuve la oportunidad de investigar el estado del arte de <i>Active Learning</i>.</p><p>Active Learning es un conjunto de técnicas de Machine Learning útiles en situaciones donde no se dispone de suficientes datos etiquetados, cuyo objetivo es optimizar el proceso de obtención de nuevas etiquetas.</p>",
                 "btn_text": "Ver en YouTube"
             },
             "EN": {
                 "title": "Research on Active Learning",
                 "category": "Machine Learning",
-                "html": "<p>In my Bachelor's Thesis, under the title <q>A review of Active Learning methods for classification problems</q>, I had the opportunity of researching on the state of the art of <i>Active Learning</i>.</p><p>Active Learning is a Machine Learning technique suitable for scenarios where there isn't enough labelled data, which aims to optimize the labelling process.</p>",
+                "html": "<p>In my Bachelor's Thesis, under the title <q>A review of Active Learning methods for classification problems</q>, I had the opportunity to research the state of the art of <i>Active Learning</i>.</p><p>Active Learning is a set of Machine Learning techniques suitable for scenarios where there isn't enough labelled data, which aims to optimize the labelling process.</p>",
                 "btn_text": "Watch on YouTube"
             }
         },
@@ -143,6 +143,58 @@
         "url": "https://www.youtube.com/watch?v=D7Q-SgApXpY"
     },
     {
+        "id": "tfm_mrz",
+        "cat_id": "ia pub",
+        "media": "/assets/portfolio/tfm_mrz.png",
+        "strings": {
+            "ES": {
+                "title": "Desarrollo de un decodificador de MRZ para documentos de identidad",
+                "category": "Deep Learning",
+                "html": "<p>Dirigí este Trabajo de Fin de Máster dentro de la empresa <em>Veridas</em>, en el que se desarrolló un <b>modelo ligero de segmentación binaria</b> para detectar las líneas de la Zona de Lectura Mecánica (MRZ) de los documentos de identidad. También englobó su integración en la solución de verificación de identidad de Veridas y la evaluación de extremo a extremo.</p><p>El MRZ es una pieza clave de la verificación remota de identidad, y hay que leerlo en imágenes tomadas en condiciones no controladas, donde las heurísticas de visión clásica suelen fallar. El detector se implementó desde cero y se entrenó con un dataset de casi 24.000 imágenes. Respecto al motor anterior, la detección es <b>30 veces más rápida</b> y, junto con un reconocedor de líneas, reduce en <b>dos tercios</b> las lecturas incorrectas en imágenes no vistas.</p><p><i>Nota: el documento de la imagen es un ejemplo ficticio y no contiene información real.</i></p>"
+            },
+            "EN": {
+                "title": "Development of an MRZ decoder for identity documents",
+                "category": "Deep Learning",
+                "html": "<p>I supervised this Master's Thesis at <em>Veridas</em>, in which a <b>lightweight binary segmentation model</b> was developed to detect the lines of the Machine Readable Zone (MRZ) of identity documents. It also covered the integration into Veridas' identity verification (IDV) solution and the end-to-end evaluation.</p><p>The MRZ is a key part of remote identity verification, and has to be read from images taken under uncontrolled conditions, where classical computer vision heuristics often fail. The detector was implemented from scratch and trained on a dataset of almost 24,000 images. Compared to the previous engine, the detection is <b>30 times faster</b> and, combined with a line recognizer, it cuts incorrect reads by <b>two thirds</b> on unseen images.</p><p><i>Disclaimer: the document in the picture is a fictional example and contains no real information.</i></p>"
+            }
+        },
+        "technologies": [
+            "Python",
+            "pyTorch",
+            "OpenCV",
+            "Image Segmentation",
+            "OCR",
+            "CTC"
+        ]
+    },
+    {
+        "id": "tfg_ocr",
+        "cat_id": "ia pub",
+        "media": "/assets/portfolio/tfg_ocr.jpg",
+        "thumbnail": "/assets/portfolio/tfg_ocr_thumb.jpg",
+        "strings": {
+            "ES": {
+                "title": "Fine-tuning de un motor OCR para documentos de identidad",
+                "category": "Deep Learning",
+                "html": "<p>Dirigí este Trabajo de Fin de Grado dentro de la empresa <em>Veridas</em>, en el que se llevó a cabo el <b>fine-tuning de un motor de OCR</b> para documentos de identidad.</p><p>Durante el análisis de un documento de identidad, el Reconocimiento Óptico de Caracteres (OCR) es clave para extraer la información impresa en él. El resultado fue una reducción de la tasa de error de caracteres (CER) de <b>más del 50%</b> respecto al motor pre-entrenado, con un impacto directo en la precisión del sistema de Veridas.</p><p><i>Nota: el documento de la imagen es un ejemplar de muestra y no contiene información real.</i></p>",
+                "btn_text": "Consultar memoria"
+            },
+            "EN": {
+                "title": "Fine-tuning of an OCR engine for identity documents",
+                "category": "Deep Learning",
+                "html": "<p>I supervised this Bachelor's Thesis at <em>Veridas</em>, in which an OCR engine was <b>fine-tuned</b> for identity documents.</p><p>When an identity document is analysed, Optical Character Recognition (OCR) is key to extracting the information printed on it. The result was a reduction of the Character Error Rate (CER) of <b>more than 50%</b> compared to the pre-trained engine, with a direct impact on the accuracy of Veridas' system.</p><p><i>Disclaimer: the document in the picture is a specimen and contains no real information.</i></p>",
+                "btn_text": "Read the thesis"
+            }
+        },
+        "technologies": [
+            "Python",
+            "pyTorch",
+            "OCR",
+            "Fine-tuning"
+        ],
+        "url": "https://hdl.handle.net/2454/55218"
+    },
+    {
         "id": "cv_nlp",
         "featured": true,
         "cat_id": "ia",
@@ -152,13 +204,13 @@
             "ES": {
                 "title": "Proyectos de Visión Artificial y Procesamiento del Lenguaje Natural",
                 "category": "Deep Learning",
-                "html": "<p>Como parte del Máster en Ingeniería Informática, he podido realizar proyectos de <i>Computer Vision</i> y <i>Natural Language Processing</i> de forma grupal.<p><ul><li><b>Clasificador de imágenes</b> de frutas utilizando redes como <i>ResNet</i> o <i>VGG</i>, además de calcular mapas de atención, mapas de activación, etc.</li><li>Aplicación de mejoras sobre un traductor de inglés a francés utilizando <b>redes recurrentes <i>seq2seq</i></b>, obtención de métricas mediante <i>BLEU score</i>, <i>ROUGE score</i>...</li></ul>",
+                "html": "<p>Como parte del Máster en Ingeniería Informática, he podido realizar proyectos de <i>Computer Vision</i> y <i>Natural Language Processing</i> de forma grupal.</p><ul><li><b>Clasificador de imágenes</b> de frutas utilizando redes como <i>ResNet</i> o <i>VGG</i>, además de calcular mapas de atención, mapas de activación, etc.</li><li>Aplicación de mejoras sobre un traductor de inglés a francés utilizando <b>redes recurrentes <i>seq2seq</i></b>, obtención de métricas mediante <i>BLEU score</i>, <i>ROUGE score</i>...</li></ul>",
                 "btn_text": "Ver dataset en Kaggle"
             },
             "EN": {
                 "title": "Computer Vision and Natural Language Processing projects",
                 "category": "Deep Learning",
-                "html": "<p>As part of the Master's Degree in Computer Engineering, I have been able to work on group projects related to <i>Computer Vision</i> and <i>Natural Language Processing</i>.<p><ul><li>Fruit <b>image classifier</b> using networks such as <i>ResNet</i> or <i>VGG</i>, as well as computing attention maps, activation maps, etc.</li><li>Improvements on an English to French translator using <b><i>seq2seq</i> recurrent networks</b>, obtaining metrics using <i>BLEU score</i>, <i>ROUGE score</i>...</li></ul>",
+                "html": "<p>As part of the Master's Degree in Computer Engineering, I have been able to work on group projects related to <i>Computer Vision</i> and <i>Natural Language Processing</i>.</p><ul><li>Fruit <b>image classifier</b> using networks such as <i>ResNet</i> or <i>VGG</i>, as well as computing attention maps, activation maps, etc.</li><li>Improvements on an English to French translator using <b><i>seq2seq</i> recurrent networks</b>, obtaining metrics using <i>BLEU score</i>, <i>ROUGE score</i>...</li></ul>",
                 "btn_text": "View dataset on Kaggle"
             }
         },
@@ -188,7 +240,7 @@
                 "title": "Development and maintenance of a custom web app for an SME",
                 "title_long": "Development and maintenance of a custom online store for food products",
                 "category": "Web development",
-                "html": "<p>This is a project for an SME which involved developing a custom web app for food delivery from scratch.</p><p>Among other features, some stand out, such as the interconnection with the management software used by the company, automatic price updates, responsive design so that the page is fully functional in any device, development of an Android app, implementation of email notifications and push notifications on the devices, SEO positioning, etc.</p>",
+                "html": "<p>This is a project for an SME which involved developing a custom web app for food delivery from scratch.</p><p>Among other features, some stand out, such as the interconnection with the management software used by the company, automatic price updates, responsive design so that the page is fully functional on any device, development of an Android app, implementation of email notifications and push notifications on the devices, SEO positioning, etc.</p>",
                 "btn_text": "Enter website"
             }
         },
@@ -257,9 +309,9 @@
                 "html": "<p>Proyecto consistente en desplegar a lo largo de varias naves industriales una red local a 1 Gbps con armario rack, cableado Cat6 y alrededor de 20 dispositivos conectados.</p><p>Destacan el despliegue de redes WiFi (tanto red privada como red pública sin acceso a la red local, ambas con tecnología dual band), instalación de puntos de acceso, conexión mediante fibra óptica a 500Mbps, etc.</p><p>También configuré un servidor DHCP con direcciones estáticas para los dispositivos fijos, manteniendo la configuración de los servidores de impresión e instalé un servidor de archivos NAS con RAID 1 para aumentar la seguridad de los datos gracias a la redundancia.</p>"
             },
             "EN": {
-                "title": "Installation of Local Area Network in industrial warehouse",
+                "title": "Installation of a local area network in industrial warehouses",
                 "category": "Hardware & Networks",
-                "html": "<p>This project consisted in deploying a Local Area Network (LAN) at 1 Gbps over several warehouses. The installation included a Rack Cabinet, Cat6 wiring and more than 20 wired devices.</p><p>I also set up WiFi networks (both a public guest network and a secure private, using Dual Band) using several Access Points and optical fiber Internet access.</p><p>The network configuration included as well a DHCP server (with static addresses for permanent hosts), a print server, a NAS file server with redundancy, etc.</p>"
+                "html": "<p>This project consisted of deploying a Local Area Network (LAN) at 1 Gbps over several warehouses. The installation included a Rack Cabinet, Cat6 wiring and more than 20 wired devices.</p><p>I also set up WiFi networks (a public guest network and a secure private one, both dual band) using several Access Points and optical fiber Internet access.</p><p>The network configuration included as well a DHCP server (with static addresses for permanent hosts), a print server, a NAS file server with redundancy, etc.</p>"
             }
         },
         "technologies": [
@@ -289,7 +341,7 @@
             "EN": {
                 "title": "Creation, SEO and maintenance of web and mail servers for an SME",
                 "category": "Web development",
-                "html": "<p>Initial configuration and also maitenance of a webpage for a SME, using HTML, CSS (with Bootstrap), JavaScript (with jQuery) and PHP in the backend so as to serve dynamic content, update data and a client zone.</p><p>Some highlits include SEO positioning (the page reached the 1st Google spot in just a few weeks), a mail server with custom domain, SSL certificate for secure connections...</p><p>The business' online presence improved dramatically thanks to the addition of the different stores in Google Maps and Search Engine Optimization techiques (techical SEO, SEO on-page, SEO off-page), etc.</p>",
+                "html": "<p>Initial setup and maintenance of a website for an SME, using HTML, CSS (with Bootstrap), JavaScript (with jQuery) and PHP in the backend so as to serve dynamic content, update data and a client zone.</p><p>Highlights include SEO positioning (the page reached the 1st Google spot in just a few weeks), a mail server with custom domain, SSL certificate for secure connections...</p><p>The business' online presence improved dramatically thanks to the addition of the different stores in Google Maps and Search Engine Optimization techniques (technical SEO, SEO on-page, SEO off-page), etc.</p>",
                 "btn_text": "Enter website"
             }
         },
@@ -321,10 +373,10 @@
             "EN": {
                 "title": "Installation of CCTV surveillance system for an SME",
                 "category": "Hardware & Networks",
-                "html": "<p>Design, planning and deployment of a network of more than 20 analog CCTV cameras along 3 industrial warehouses using UTP cable, as well as IP cameras in different branches of the company.</p><p>Although I carried out the design, material acquisition and configuration phases autonomously, I worked together with another person during the cabling and fixing of the cameras to the wall. Likewise, I carried out the configuration of the NVR system, protection by firewall, image recording, external access, etc.</p>"
+                "html": "<p>Design, planning and deployment of a network of more than 20 analog CCTV cameras across 3 industrial warehouses using UTP cable, as well as IP cameras in different branches of the company.</p><p>Although I carried out the design, material acquisition and configuration phases autonomously, I worked together with another person during the cabling and fixing of the cameras to the wall. Likewise, I carried out the configuration of the NVR system, protection by firewall, image recording, external access, etc.</p>"
             }
         }
-    },                  
+    },
     {
         "id": "signal_detector",
         "featured": true,
@@ -341,7 +393,7 @@
             "EN": {
                 "title": "Training of a traffic sign detector and classifier",
                 "category": "Artificial vision",
-                "html": "<p>Within the university environment, this project that I carried out individually in the subject of Artificial Vision stands out.</p><p>The project, carried out in 2020, consisted of the development of a series of artificial intelligence models capable of detecting the traffic signs that appear in real images and classifying them, distinguishing between 43 different types of signs.</p><p>Even though the used models were relatively basic, it was a good first contact with the artificial vision field.</p>",
+                "html": "<p>Within the university environment, this project, which I carried out individually for the Computer Vision course, stands out.</p><p>The project, carried out in 2020, consisted of the development of a series of artificial intelligence models capable of detecting the traffic signs that appear in real images and classifying them, distinguishing between 43 different types of signs.</p><p>Even though the used models were relatively basic, it was a good first contact with the field of computer vision.</p>",
                 "btn_text": "Watch on YouTube"
             }
         },
@@ -353,7 +405,7 @@
             "Jupyter"
         ],
         "url": "https://www.youtube.com/watch?v=qJqlGgRcqwI"
-    },                  
+    },
     {
         "id": "android_app_fittastic",
         "featured": true,
@@ -370,7 +422,7 @@
             "EN": {
                 "title": "Development of an Android app with REST server",
                 "category": "Software development",
-                "html": "<p>Also as part of the university degree, I have developed an application for Android individually. The application, called <em>FitTastic</em>, allows the user to keep track of calorie intake and consumption in a simple and intuitive way.</p><p>It stands out the use of the camera for reading barcodes, the persistence through a REST server based on MongoDB and the ParseServer library and the local storage through the <em>SharedPreferences</em> API.</p><p>It is also worth mentioning the connection to the <em>OpenFoodFacts</em> API for the autocompletion of the nutritional information of the products just by scanning the barcode.</p>",
+                "html": "<p>Also as part of the university degree, I developed an Android application on my own. The application, called <em>FitTastic</em>, allows the user to keep track of calorie intake and consumption in a simple and intuitive way.</p><p>Highlights include the use of the camera to read barcodes, persistence through a REST server based on MongoDB and the ParseServer library, and local storage through the <em>SharedPreferences</em> API.</p><p>It is also worth mentioning the connection to the <em>OpenFoodFacts</em> API for the autocompletion of the nutritional information of the products just by scanning the barcode.</p>",
                 "btn_text": "Watch on YouTube"
             }
         },
@@ -401,7 +453,7 @@
             "EN": {
                 "title": "Web application for publishing recipes",
                 "category": "Web development",
-                "html": "<p>As part of the <em>Web Engineering</em> subject, I developed another web application for publishing recipes using the Model-View-Controller pattern.</p><p>",
+                "html": "<p>As part of the <em>Web Engineering</em> subject, I developed another web application for publishing recipes using the Model-View-Controller pattern.</p>",
                 "btn_text": "Watch on YouTube"
             }
         },
@@ -436,7 +488,7 @@
             "EN": {
                 "title": "Arduino device to control driving video games",
                 "category": "Hardware and software development",
-                "html": "<p>As part of a uni subject, I developed an <em>Arduino</em>-based device that allows the user to control driving videogames in a simple and enjoyable way.</p><p>The device is composed of 3D-printed pedals that connect via USB, and an Android application that uses the gyroscope to control the steering wheel through a WiFi connection.</p><p>In this project, usability, accessibility, etc. have been particularly taken into account. The user interface has been developed in Processing using Java as the programming language.</p><p>The project stands out for having a strong hardware and electronics component, as it uses numerous components such as transistors.</p>",
+                "html": "<p>As part of a uni course, I developed an <em>Arduino</em>-based device that allows the user to control driving videogames in a simple and enjoyable way.</p><p>The device is composed of 3D-printed pedals that connect via USB, and an Android application that uses the gyroscope to control the steering wheel through a WiFi connection.</p><p>In this project, usability, accessibility, etc. have been particularly taken into account. The user interface has been developed in Processing using Java as the programming language.</p><p>The project stands out for having a strong hardware and electronics component, as it uses numerous components such as transistors.</p>",
                 "btn_text": "Watch on YouTube"
             }
         },
@@ -460,19 +512,19 @@
         "thumbnail": "/assets/portfolio/kdd_square.jpg",
         "strings": {
             "ES": {
-                "title": "Explotación de un dataset desbalanceado mediante el proceso KDD",
+                "title": "Explotación de un dataset desbalanceado usando muestreo de instancias",
                 "category": "Minería de datos",
-                "html": "<p>Este proyecto, realizado de forma grupal con otros dos compañeros como parte de la asignatura <em>Minería de Datos</em>, consistió en la explotación de un dataset desbalanceado para predicción de ictus.</p><p>Para llevar a cabo esta tarea, aplicamos distintas fases del proceso conocido como KDD (<em>Knowledge Discovery from Databases</em>). Cabe destacar:</p><ul><li><b>Imputación de valores perdidos</b> mediante modelos entrenados con el resto de variables</li><li>Detección y tratamiento de <b>outliers</b></li><li>Normalización de datos</li><li><b>Instance Selection para hacer frente al problema del desbalanceo</b>: concretamente implementé de una variante de RMHC que incrementó el <em>f-score</em> drásticamente</li><li>Optimización de hiperparámetros</li><li>Integración en una <b>pipeline</b></li><li>Análisis de la importancia de las variables</li></ul>",
-                "btn_text": "Ver en YouTube"
+                "html": "<p>Este proyecto, realizado de forma grupal con otros dos compañeros como parte de la asignatura <em>Minería de Datos</em>, consistió en la explotación de un dataset desbalanceado para predicción de ictus.</p><p>Para llevar a cabo esta tarea, aplicamos distintas fases del proceso conocido como KDD (<em>Knowledge Discovery from Databases</em>). Cabe destacar:</p><ul><li><b>Imputación de valores perdidos</b> mediante modelos entrenados con el resto de variables</li><li>Detección y tratamiento de <b>outliers</b></li><li>Normalización de datos</li><li><b>Instance Selection para hacer frente al problema del desbalanceo</b>: concretamente implementé una variante de RMHC que incrementó el <em>f-score</em> drásticamente</li><li>Optimización de hiperparámetros</li><li>Integración en una <b>pipeline</b></li><li>Análisis de la importancia de las variables</li></ul>",
+                "btn_text": "Ver dataset en Kaggle"
             },
             "EN": {
-                "title": "Exploitation of an unbalanced dataset through the KDD process",
+                "title": "Exploitation of an unbalanced dataset using instance sampling",
                 "category": "Data mining",
                 "html": "<p>This project, carried out as a group with two other classmates as part of the <em>Data Mining</em> subject, consisted of the exploitation of an unbalanced dataset for stroke prediction.</p><p>To carry out this task, we applied different phases of the process known as KDD (<em>Knowledge Discovery from Databases</em>). It is worth mentioning:</p><ul><li><b>Imputation of missing values</b> using models trained with the rest of the variables</li><li>Detection and treatment of <b>outliers</b></li><li>Data normalization</li><li><b>Instance Selection to deal with the imbalance problem</b>: specifically, I implemented a variant of RMHC that drastically increased the <em>f-score</em></li><li>Hyperparameter optimization</li><li>Integration into a <b>pipeline</b></li><li>Analysis of the importance of the variables</li></ul>",
-                "btn_text": "Watch on YouTube"
+                "btn_text": "View dataset on Kaggle"
             }
         },
-        "techologies": [
+        "technologies": [
             "Python",
             "scikit-learn",
             "pandas",
@@ -480,7 +532,7 @@
             "Matplotlib",
             "Seaborn"
         ],
-        "url": "https://www.youtube.com?watch=2Z3Q3Z3QZ3Q"
+        "url": "https://www.kaggle.com/datasets/fedesoriano/stroke-prediction-dataset"
     },
     {
         "id": "juegos_red",
@@ -491,14 +543,12 @@
             "ES": {
                 "title": "Implementación de juegos distribuidos en red",
                 "category": "Desarrollo de software",
-                "html": "<p>De forma individual, desarrollé dos aplicaciones de juegos distribuidas en red, utilizando una arquitectura cliente-servidor.</p><ul><li>En primer lugar, desarrollé utilizando Java y el IDE <em>NetBeans</em> una <b>sala de juegos distribuida en red</b>, con una interfaz de usuario (GUI) basada en <b><em>Java Swing</em></b>. Esta aplicación destaca por la gran abstracción que permite implementar nuevos juegos de forma muy sencilla tan solo implementando los métodos pertinentes de interfaces y clases abstractas.</li><li>Por otro lado, implementé un <b>parchís en C</b> que permite a los jugadores conectarse al servidor desde sus casas e iniciar partidas conforme se vayan conectando otros jugadores. Cabe destacar que programé este parchís desde cero, gestionando todo el envío de mensajes a través de <em>buffers</em> y tareas similares, con una estructura de código modularizada e intuitiva, emulando clases. Así mismo, diseñé una interfaz que permitía ver el tablero utilizando solo carácteres ASCII.</li></ul>",
-                "btn_text": "Ver en YouTube"
+                "html": "<p>De forma individual, desarrollé dos aplicaciones de juegos distribuidas en red, utilizando una arquitectura cliente-servidor.</p><ul><li>En primer lugar, desarrollé utilizando Java y el IDE <em>NetBeans</em> una <b>sala de juegos distribuida en red</b>, con una interfaz de usuario (GUI) basada en <b><em>Java Swing</em></b>. Esta aplicación destaca por la gran abstracción que permite implementar nuevos juegos de forma muy sencilla tan solo implementando los métodos pertinentes de interfaces y clases abstractas.</li><li>Por otro lado, implementé un <b>parchís en C</b> que permite a los jugadores conectarse al servidor desde sus casas e iniciar partidas conforme se vayan conectando otros jugadores. Cabe destacar que programé este parchís desde cero, gestionando todo el envío de mensajes a través de <em>buffers</em> y tareas similares, con una estructura de código modularizada e intuitiva, emulando clases. Así mismo, diseñé una interfaz que permitía ver el tablero utilizando solo caracteres ASCII.</li></ul>"
             },
             "EN": {
                 "title": "Implementation of distributed games over a network",
                 "category": "Software development",
-                "html": "<p>Individually, I developed two distributed games applications over a network, using a client-server architecture.</p><ul><li>Firstly, I developed a <b>distributed game room</b> using Java and the <em>NetBeans</em> IDE, with a user interface (GUI) based on <b><em>Java Swing</em></b>. This application stands out for the great abstraction that allows to implement new games very easily by implementing the relevant methods of interfaces and abstract classes.</li><li>On the other hand, I implemented a <b>parcheesi in C</b> that allows players to connect to the server from their homes and start games as other players connect. It is worth mentioning that I programmed this parcheesi from scratch, managing all the message sending through buffers and similar tasks, with a modularized and intuitive code structure, emulating classes. Likewise, I designed an interface that allowed to see the board using only ASCII characters.</li></ul>",
-                "btn_text": "Watch on YouTube"
+                "html": "<p>Individually, I developed two distributed games applications over a network, using a client-server architecture.</p><ul><li>Firstly, I developed a <b>distributed game room</b> using Java and the <em>NetBeans</em> IDE, with a user interface (GUI) based on <b><em>Java Swing</em></b>. This application stands out for the great abstraction that makes it very easy to add new games just by implementing the relevant methods of interfaces and abstract classes.</li><li>On the other hand, I implemented a <b>parcheesi in C</b> that allows players to connect to the server from their homes and start games as other players connect. It is worth mentioning that I programmed this parcheesi from scratch, managing all the message sending through buffers and similar tasks, with a modularized and intuitive code structure, emulating classes. Likewise, I designed an interface that allowed to see the board using only ASCII characters.</li></ul>"
             }
         },
         "technologies": [
@@ -513,7 +563,6 @@
             "Client-server architecture",
             "ASCII art",
             "Linux"
-        ],
-        "url": "https://www.youtube.com?watch=2Z3Q3Z3QZ3Q"
+        ]
     }
 ]

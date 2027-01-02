@@ -11,7 +11,11 @@ const EMAIL_LOCAL = { es: 'contacto', en: 'hi' };   // what goes before the @, b
 /** Reveals the address of one link (the others stay as they are), or of all of them (link = null, for printing) */
 function reveal_email(animate = true, link = null) {
     const links = link ? [link] : Array.from(document.querySelectorAll('.mailto_link'));
-    links.forEach(l => l.dataset.revealed = '1');
+    links.forEach(l => {
+        l.dataset.revealed = '1';
+        if (!l.classList.contains('contact-mail'))
+            remove_tooltip(l);      // at once: the address takes a moment to show
+    });
     const show = () => translate(curr_lang());
     if (email_placeholder && links.includes(document.querySelector('#about .mailto_link'))) {
         if (animate) {
@@ -21,6 +25,14 @@ function reveal_email(animate = true, link = null) {
         email_placeholder.finish();
     }
     show();
+}
+
+/** Removes the tooltip of an element for good (dispose() gives the title back, and the browser would show it) */
+function remove_tooltip(elem) {
+    const tooltip = bootstrap.Tooltip.getInstance(elem);
+    if (tooltip)
+        tooltip.dispose();
+    ['title', 'data-bs-original-title', 'data-bs-toggle', 'data-bs-placement'].forEach(name => elem.removeAttribute(name));
 }
 
 // The links that act as buttons (the address that is not revealed yet) are activated with Enter or Space too
@@ -106,6 +118,7 @@ function translate(lang = 'en') {
         document.querySelector('meta[name="description"]').setAttribute("content", strings['description']);
     document.getElementById('lang-switch').checked = lang !== 'es';
     document.querySelectorAll('a[href="/"], a[href="/es"]').forEach(link => link.setAttribute('href', lang === 'es' ? '/es' : '/'));
+    document.querySelectorAll('.btn-close').forEach(button => button.setAttribute('aria-label', strings['close']));
     for (let i=0; i < list_translate.length; i++) {
         let elem_translate = list_translate[i],
             string_name = elem_translate.getAttribute("data-string");
@@ -132,9 +145,11 @@ function translate(lang = 'en') {
                     elem.href = 'mailto:' + EMAIL_LOCAL[lang] + '@jorgebruned.com';
                     elem.target = '_blank';
                     elem.onclick = null;
-                    const tooltip = bootstrap.Tooltip.getOrCreateInstance(elem, tooltip_options);
-                    tooltip.hide();
-                    elem.setAttribute('data-bs-original-title', strings['send_email']);
+                    if (elem.classList.contains('contact-mail')) {
+                        const tooltip = bootstrap.Tooltip.getOrCreateInstance(elem, tooltip_options);
+                        tooltip.hide();
+                        elem.setAttribute('data-bs-original-title', strings['send_email']);
+                    }
                 }, 50); // Delay 50ms
             } else {   
                 elem.href = 'mailto:' + EMAIL_LOCAL[lang] + '@jorgebruned.com';
@@ -146,8 +161,11 @@ function translate(lang = 'en') {
                 elem.setAttribute('role', 'button');
                 elem.setAttribute('tabindex', '0');
             }
-            elem.setAttribute('aria-label', strings['send_email']);
-            elem.title = strings['send_email'];
+            // The one of the about card only shows the address; the one of the contact section reads the same before and after
+            const label = strings[elem.classList.contains('contact-mail') ? 'send_email' : 'reveal_email'];
+            elem.setAttribute('aria-label', label);
+            // (once there is a tooltip, a title would show up next to it)
+            elem.setAttribute(bootstrap.Tooltip.getInstance(elem) ? 'data-bs-original-title' : 'title', label);
             elem.setAttribute('data-bs-toggle', 'tooltip');
             elem.setAttribute('data-bs-placement', 'bottom');
         }
@@ -2100,10 +2118,10 @@ let navbar_morph = change => change();
 })();
 
 /**
- * ABOUT CARD, ROLE: the line under the name is set as wide as the name (never smaller than its normal size).
+ * ABOUT CARD, ROLE: the line under the name is set as wide as the name in the language where it is longest (never smaller
+ * than its normal size), and the others use that same size, so the card does not change height with the language.
  * The size goes in --role-size, which only the screen styles use, so the PDF keeps its own.
  */
-const ROLE_LINE_HEIGHT = 1.2;   // same as the css one
 function fit_role() {
     const name = document.querySelector('#about h1'),
           role = document.querySelector('#about h2.profile-position');
@@ -2120,18 +2138,15 @@ function fit_role() {
     const cs = getComputedStyle(role), probe = document.createElement('span');
     probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${cs.fontStyle} ${cs.fontWeight} 100px ${cs.fontFamily};letter-spacing:${cs.letterSpacing}`;
     document.body.appendChild(probe);
-    const sizeFor = text => {
-        probe.textContent = text;
-        const perPx = probe.getBoundingClientRect().width / 100;
-        // if the name wraps there is no width to match
-        return Math.min(26, Math.max(16, wrapped || !perPx ? 0 : nameWidth / perPx));
-    };
-    const size = sizeFor(role.textContent.trim());
-    // The line is as tall as the biggest size of any language, so that the card does not change height when the language does
-    const biggest = Math.max(size, ...Object.values(translations).map(t => t['role_short'] ? sizeFor(t['role_short']) : 0));
+    const texts = [role.innerHTML, ...Object.values(translations).map(t => t['role_short']).filter(Boolean)],
+          perPx = Math.max(...texts.map(text => {
+              probe.innerHTML = text;
+              return probe.getBoundingClientRect().width / 100;
+          }));
     probe.remove();
+    // if the name wraps there is no width to match
+    const size = Math.min(26, Math.max(16, wrapped || !perPx ? 0 : nameWidth / perPx));
     role.style.setProperty('--role-size', size.toFixed(2) + 'px');
-    role.style.setProperty('--role-lh', (biggest * ROLE_LINE_HEIGHT).toFixed(2) + 'px');
 }
 if (document.fonts !== undefined)
     document.fonts.ready.then(fit_role);
