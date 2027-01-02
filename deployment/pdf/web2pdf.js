@@ -46,7 +46,7 @@ async function sleep(millis) {
 
     console.log("Loading page...");
     await page.goto(
-        `http://localhost:${rand_port}/${lang === 'es' ? 'index_es.html' : ''}#print`,
+        `http://localhost:${rand_port}/${lang === 'es' ? 'es.html' : ''}#print`,
         {waitUntil: 'load', timeout: TIMEOUT}
     );
     // Then wait for the network to be quiet, but not for ever (analytics and the like are not needed for the PDF)
