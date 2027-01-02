@@ -1317,7 +1317,8 @@ const project_windows = (function init_project_windows() {
                 history.pushState({ project, added: true }, '', hash);
                 history.scrollRestoration = 'auto';
             }
-        }
+        } else if (!history.state || !history.state.project)     // a direct link: so that coming back to this entry (from
+            history.replaceState({ project, added: false }, '', hash);      // the image viewer) does not close the window
         const next = neighbours(this), strings = translations[curr_lang()];
         [...this.querySelectorAll('.project-nav'), ...side_nav].forEach(btn => {
             btn.disabled = !next[btn.dataset.dir];
@@ -1439,16 +1440,21 @@ const project_windows = (function init_project_windows() {
           MAX_ZOOM = 5,                    // times the size that fits the screen (more if the file has more detail)
           SLOP = 6,                        // px that a finger can move in a tap
           STRIP = 14,                      // px under the close button
-          PULL_CLOSE = 110;                // px down that close it
+          PULL_CLOSE = 110,                // px down that close it
+          WAIT = 250;                      // ms that the opening waits for the picture, at most
     if (!window.HTMLDialogElement)         // an old browser: the link of the post opens the file
         return;
-    let viewer = null;                     // what is open: { dialog, img, shade, source, fit, s, x, y, ... }
+    let viewer = null,                     // what is open: { dialog, img, shade, source, fit, s, x, y, ... }
+        opening = false;                   // waiting for the picture to open it
 
     const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
     const css = v => `translate(${v.x}px, ${v.y}px) scale(${v.s})`;
-    /** The picture whole on the screen, centred, and never bigger than the file. x, y: its top left corner */
-    function fitted(img) {
-        const w = img.naturalWidth, h = img.naturalHeight, margin = innerWidth < 768 ? 0 : 32,
+    /**
+     * The picture whole on the screen, centred, and never bigger than the file. x, y: its top left corner.
+     * Measured on the one of the page: the one of the viewer may have to be loaded again, and until then it has no size
+     */
+    function fitted() {
+        const w = viewer.source.naturalWidth, h = viewer.source.naturalHeight, margin = innerWidth < 768 ? 0 : 32,
               k = Math.min((innerWidth - 2 * margin) / w, (innerHeight - viewer.top - margin) / h, 1);
         return { w: w * k, h: h * k, max: Math.max(MAX_ZOOM, 1.5 / k) };
     }
@@ -1476,7 +1482,7 @@ const project_windows = (function init_project_windows() {
         const v = viewer;
         v.top = v.close_btn.getBoundingClientRect().bottom + STRIP;
         v.stage.style.clipPath = `inset(${v.top}px 0 0)`;
-        v.fit = fitted(v.img);
+        v.fit = fitted();
         v.img.style.width = v.fit.w + 'px';
         v.img.style.height = v.fit.h + 'px';
         put(bounded(v, 1, 0, 0));
@@ -1487,15 +1493,20 @@ const project_windows = (function init_project_windows() {
         return { s, x: r.left, y: r.top + (r.height - viewer.fit.h * s) / 2 };
     }
 
-    function open(source) {
-        const strings = translations[curr_lang()],
-              dialog = document.createElement('dialog'), img = document.createElement('img');
+    async function open(source) {
+        const img = document.createElement('img');
+        img.src = source.currentSrc || source.src;
+        opening = true;
+        await Promise.race([img.decode().catch(() => {}), new Promise(resolve => setTimeout(resolve, WAIT))]);
+        opening = false;
+        if (!source.getClientRects().length)        // its window was closed meanwhile
+            return;
+        const strings = translations[curr_lang()], dialog = document.createElement('dialog');
         dialog.className = 'viewer';
         dialog.setAttribute('aria-label', source.alt);
         dialog.innerHTML = '<div class="viewer-shade"></div><div class="viewer-stage"></div><button type="button" class="viewer-close"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l12 12M15 3 3 15"/></svg></button>';
         const [shade, stage, close_btn] = dialog.children;
         close_btn.setAttribute('aria-label', strings.close);
-        img.src = source.currentSrc || source.src;
         img.alt = source.alt;
         img.draggable = false;
         stage.appendChild(img);
@@ -1652,7 +1663,7 @@ const project_windows = (function init_project_windows() {
             dialog.addEventListener(type, e => e.stopPropagation(), { passive: true }));
     }
 
-    const ready = img => img.naturalWidth > 0 && !img.closest('.media-failed') && !viewer;
+    const ready = img => img.naturalWidth > 0 && !img.closest('.media-failed') && !viewer && !opening;
     document.addEventListener('click', e => {
         const target = e.target.closest('.media-container'), img = target && target.querySelector(':scope > img');
         if (!img || !img.matches(TARGETS) || !ready(img) || e.ctrlKey || e.metaKey || e.shiftKey)    // (those open the link in a tab)
