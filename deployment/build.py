@@ -70,6 +70,8 @@ def extract_metadata(content: str) -> Tuple[dict, str]:
 
     public = metadata["public"] if "public" in metadata else "true"
     metadata["public"] = public.lower() in ["true", "yes", "1"]
+    # Posts are hidden from search engines unless they say "index: true"
+    metadata["index"] = metadata.get("index", "false").lower() in ["true", "yes", "1"]
 
     # Get the thumbnail from the first image, if any
     if "thumbnail" not in metadata:
@@ -285,7 +287,7 @@ def build_blog_index(
     # Build the sitemap
     template = open(sitemap_template_path, "r").read()
     with open(sitemap_file, "w") as f:
-        f.write(Template(template).render(posts=posts))
+        f.write(Template(template).render(posts=[post for post in posts if post["index"]]))
     
 
 DEFAULT_LANG = "en" # Lowercase!
