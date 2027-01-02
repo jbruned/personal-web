@@ -300,24 +300,20 @@ const SLIDE_UP = 100;   // how far below its place an .animate-up element starts
 
 /** Top of an element where it will end up: inside an .animate-up that has not slid in yet it is still SLIDE_UP lower */
 function final_top(elem) {
-    let top = $(elem).offset().top;
+    let top = elem.getBoundingClientRect().top + window.scrollY;
     for (let a = elem.parentElement; a; a = a.parentElement)
         if (a.classList.contains('animate-up') && !a.classList.contains('animated'))
             top -= SLIDE_UP;
     return top;
 }
 
-/** Whether an element is (partly) on screen, `margin` px above the bottom edge: it comes in once it is that far in */
+/** Whether the page has been scrolled down to an element, `margin` px above the bottom edge: it comes in once it is that far in */
 function is_visible (elem, margin = 0) {
-    let scroll_top = $(window).scrollTop() - THRESHOLD_SCROLL_ANIMATIONS,
-        scroll_bottom = scroll_top + $(window).outerHeight() - margin,
-        offset_top = final_top(elem),
-        offset_bottom = scroll_top + Math.floor($(elem).outerHeight());
-    return (scroll_bottom >= offset_top && scroll_top <= offset_bottom);
+    return window.scrollY - THRESHOLD_SCROLL_ANIMATIONS + window.innerHeight - margin >= final_top(elem);
 }
 
 /** INITIALIZE ELEMENTS AND LISTENERS **/
-$(window).on("load", function() {
+window.addEventListener('load', () => {
     // Get user language and translate
     document.getElementById('lang-switch').onchange = () => {
         switch_language(document.getElementById('lang-switch').checked ? 'en' : 'es');
@@ -338,7 +334,7 @@ $(window).on("load", function() {
     const enter_margin = () => Math.min(120, Math.round(window.innerHeight * 0.14));
     function animate_on_scroll(animate_all = false, margin = enter_margin()) {
         // Animate navbar and toggle scroll top button
-        let scroll_top = $(window).scrollTop();
+        let scroll_top = window.scrollY;
         if (navbar) {
             if (scroll_top > 0 && navbar.classList.contains('navbar-top')) {
                 navbar_morph(() => navbar.classList.remove('navbar-top'));
@@ -360,7 +356,7 @@ $(window).on("load", function() {
         // is measured inside it)
         // data-animate-with="selector": it comes in together with another element (a header with its first card)
         const target = elem => elem.dataset.animateWith && document.querySelector(elem.dataset.animateWith) || elem;
-        animated.filter(elem => animate_all || is_visible(target(elem), margin)).forEach(elem => $(elem).addClass('animated'));
+        animated.filter(elem => animate_all || is_visible(target(elem), margin)).forEach(elem => elem.classList.add('animated'));
         animated = animated.filter(elem => !elem.classList.contains('animated'));
 
         // Animate knowledge bars
@@ -390,7 +386,7 @@ $(window).on("load", function() {
     }, { passive: true });
 
     // Initialize Isotope JS (the current implementation only allows one filter group per page)
-    const filter = $('.grid').isotope({
+    const grid = document.querySelector('.grid'), filter = grid && new Isotope(grid, {
         itemSelector: '.grid-item',
         layoutMode: 'masonry',
         masonry: {
@@ -410,7 +406,7 @@ $(window).on("load", function() {
             elem = currActive;
         if (elem == null)
             return;
-        filter.isotope({ filter: elem.getAttribute('data-filter') });
+        filter.arrange({ filter: elem.getAttribute('data-filter') });
         moveIndicator(elem.offsetLeft, elem.offsetWidth);
         if (currActive != null)
             currActive.classList.remove("active");
@@ -441,9 +437,7 @@ $(window).on("load", function() {
         setActiveFilter();
 
     // Handle window resize and set callback for translation
-    $(window).resize(() => {
-        setActiveFilter();
-    });
+    window.addEventListener('resize', () => setActiveFilter());
     callbackActiveFilter = setActiveFilter;
 
     // Modal fix and lazy load media on modal show
@@ -562,55 +556,58 @@ $(window).on("load", function() {
             return true;
         return has_parent_with_tag(elem.parentNode, tag);
     }
-    $('.modal').on('show.bs.modal', function() {
-        if (has_parent_with_tag(this, 'body'))
-            $(this).insertAfter($('body'));
-        $(this).find('[data-lazy-src]').each(function() {
-            if (this.tagName !== 'IFRAME')    // the videos wait for the window to be in place (below): they make it lag
-                lazy_load(this);
-        });
-    });
-    $('.modal').on('shown.bs.modal', function() {
-        const modal = this, content = modal.querySelector('.modal-content');
-        setTimeout(() => {          // after the other handlers have started the opening animation
-            Promise.allSettled(content.getAnimations().map(a => a.finished)).then(() => {
-                if (modal.classList.contains('show'))
-                    $(modal).find('iframe[data-lazy-src]').each(function() { lazy_load(this); });
+    document.querySelectorAll('.modal').forEach(modal => {
+        modal.addEventListener('show.bs.modal', () => {
+            if (has_parent_with_tag(modal, 'body'))
+                document.body.after(modal);
+            modal.querySelectorAll('[data-lazy-src]').forEach(elem => {
+                if (elem.tagName !== 'IFRAME')    // the videos wait for the window to be in place (below): they make it lag
+                    lazy_load(elem);
             });
         });
-    });
-    // Stop iframe video on modal hide
-    $('.modal').on('hide.bs.modal', function() {
-        $(this).find('iframe').each(function() {
-            this.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
-            // this.contentWindow.postMessage('{"event":"command","func":"stopVideo","args":""}', '*');
+        modal.addEventListener('shown.bs.modal', () => {
+            const content = modal.querySelector('.modal-content');
+            setTimeout(() => {          // after the other handlers have started the opening animation
+                Promise.allSettled(content.getAnimations().map(a => a.finished)).then(() => {
+                    if (modal.classList.contains('show'))
+                        modal.querySelectorAll('iframe[data-lazy-src]').forEach(elem => lazy_load(elem));
+                });
+            });
+        });
+        // Stop iframe video on modal hide
+        modal.addEventListener('hide.bs.modal', () => {
+            modal.querySelectorAll('iframe').forEach(iframe => {
+                iframe.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
+                // iframe.contentWindow.postMessage('{"event":"command","func":"stopVideo","args":""}', '*');
+            });
         });
     });
 
     // Run animations and reveal email on print
     function prepare_print() {
         // Change isotope item height
-        $('.grid-box').addClass('grid-box-print');
+        document.querySelectorAll('.grid-box').forEach(box => box.classList.add('grid-box-print'));
         setActiveFilter();
         reveal_email(false);
         animate_on_scroll(true);
         setTimeout(() => {
             if (hash_url !== 'print')
-                $('.grid-box').removeClass('grid-box-print');
+                document.querySelectorAll('.grid-box').forEach(box => box.classList.remove('grid-box-print'));
             setActiveFilter();
         }, 1000);
     }
     const pdf_modal = document.getElementById('pdf-modal');
-    $(pdf_modal).on('show.bs.modal', function() {
-        // Update PDF download link according to current language
-        pdf_modal.querySelector('a').href = `/CV_Jorge_Bruned_${curr_lang().toUpperCase()}.pdf`;
-    });
+    if (pdf_modal)
+        pdf_modal.addEventListener('show.bs.modal', () => {
+            // Update PDF download link according to current language
+            pdf_modal.querySelector('a').href = `/CV_Jorge_Bruned_${curr_lang().toUpperCase()}.pdf`;
+        });
     window.onbeforeprint = () => {
         prepare_print();
         // Go to #print and force reload
         if (window.location.hash !== '#print') {
             if (pdf_modal != null)
-                $(pdf_modal).modal('show');
+                bootstrap.Modal.getOrCreateInstance(pdf_modal).show();
             // Legacy way of printing (only worked well in Chrome)
             /*alert(translations[lang]['print_alert']);
             // Open the PDF in a new tab
@@ -632,7 +629,7 @@ $(window).on("load", function() {
         'proyecto-traffic-signals': 'signal-detector'
     };
     if (hash_url === 'print') {
-        $('head').append('<link rel="stylesheet" type="text/css" href="/assets/print.css">');
+        document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" type="text/css" href="/assets/print.css">');
         prepare_print();
         /*setTimeout(() => {
             alert("For best results, use Chrome and set the scale to 70%, disable headers and footers, "
@@ -1231,7 +1228,7 @@ const project_windows = (function init_project_windows() {
 
     /** Previous (-1) and next (1) project: the ids of their windows */
     function neighbours(modal) {
-        const iso = $('#portfolio .grid').data('isotope'),
+        const iso = Isotope.data('#portfolio .grid'),
               items = iso ? iso.filteredItems.map(item => item.element) : Array.from(document.querySelectorAll('#portfolio .grid-item'));
         let ids = items.map(el => el.querySelector('.project-more').dataset.bsTarget.slice(1));
         if (!ids.includes(modal.id))    // opened from a link, with another filter on
@@ -1242,8 +1239,8 @@ const project_windows = (function init_project_windows() {
     function go_to(from, id, dir) {
         navigating = true;
         nav_dir = dir;
-        $(from).modal('hide');
-        $(document.getElementById(id)).modal('show');
+        bootstrap.Modal.getOrCreateInstance(from).hide();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById(id)).show();
         navigating = false;
     }
     function step(modal, dir) {
@@ -1304,7 +1301,8 @@ const project_windows = (function init_project_windows() {
         }
     });
 
-    $(projects).on('show.bs.modal', function() {
+    const on_projects = (event, handler) => projects.forEach(modal => modal.addEventListener(event, handler));
+    on_projects('show.bs.modal', function() {
         this.classList.toggle('from-timeline', !navigating && !!origin && origin.matches('.project-link'));
         if (!navigating)
             lock_page(true);
@@ -1326,7 +1324,7 @@ const project_windows = (function init_project_windows() {
             btn.setAttribute('aria-label', btn.dataset.dir < 0 ? strings.previous_project : strings.next_project);
         });
     });
-    $(projects).on('shown.bs.modal', function() {
+    on_projects('shown.bs.modal', function() {
         const card = origin, content = content_of(this),
               from_card = !navigating && card && motion_ok && on_screen(card);
         opened_from = navigating ? null : origin;    // after going to another project, that one's card
@@ -1356,7 +1354,7 @@ const project_windows = (function init_project_windows() {
         }
         show_side(true);
     });
-    $(projects).on('hide.bs.modal', function(e) {
+    on_projects('hide.bs.modal', function(e) {
         if (closing_done || navigating)
             return;
         if (closing) {
@@ -1379,13 +1377,13 @@ const project_windows = (function init_project_windows() {
             : content.animate([{ opacity: 1 }, { opacity: 0 }], { duration, fill: 'forwards' })
         ).onfinish = () => {
             closing_done = true;
-            $(this).modal('hide');
+            bootstrap.Modal.getOrCreateInstance(this).hide();
             closing_done = closing = false;
             if (fading)
                 fading.cancel();    // Bootstrap reuses the backdrop element: it must not stay at opacity 0
         };
     });
-    $(projects).on('hidden.bs.modal', function() {
+    on_projects('hidden.bs.modal', function() {
         content_of(this).getAnimations().forEach(a => a.cancel());
         if (navigating)
             return;
@@ -1411,18 +1409,18 @@ const project_windows = (function init_project_windows() {
             setTimeout(() => history.scrollRestoration = 'auto', 300);   // (once this step back is over)
         if (open && (!id || project_of(open) !== id)) {
             closing_from_history = true;
-            $(open).modal('hide');
+            bootstrap.Modal.getOrCreateInstance(open).hide();
         }
         const target = id && document.getElementById('portfolio-details-' + id);
         if (target && target !== open)
-            $(target).modal('show');
+            bootstrap.Modal.getOrCreateInstance(target).show();
     });
 
     return {
         open_from_url(modal) {
             opening_from_url = true;
             opened_by_pointer = true;       // nobody was at a button: the focus does not go to one on closing
-            $(modal).modal('show');
+            bootstrap.Modal.getOrCreateInstance(modal).show();
             opening_from_url = false;
         }
     };
